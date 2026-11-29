@@ -23,8 +23,8 @@ import sys
 from pathlib import Path
 
 import duckdb
+import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -48,17 +48,27 @@ def assign_folds(labels: pd.DataFrame, *, n_folds: int = N_FOLDS, seed: int = SE
     Stratifying on the treatment x target cross keeps each fold's treatment share
     and outcome rate close to the whole, so cross-validated uplift is comparable
     across folds. The split is deterministic given ``seed``.
+
+    Implemented with numpy only (no scikit-learn): within each stratum the rows
+    are shuffled with a seeded generator and dealt round-robin into the folds, so
+    each fold gets an even share of every (treatment, target) cell. This matches
+    the balance a stratified k-fold gives while keeping the batch pipeline free of
+    a heavy dependency.
     """
     df = labels.copy().reset_index(drop=True)
     df["client_id"] = df["client_id"].astype("string")
     df["treatment_flg"] = df["treatment_flg"].astype(int)
     df["target"] = df["target"].astype(int)
 
+    rng = np.random.default_rng(seed)
+    fold = np.full(len(df), -1, dtype=int)
     strata = df["treatment_flg"].astype(str) + "_" + df["target"].astype(str)
-    skf = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed)
-    fold = pd.Series(-1, index=df.index, dtype=int)
-    for fold_id, (_, test_idx) in enumerate(skf.split(df, strata)):
-        fold.iloc[test_idx] = fold_id
+    # Sort stratum keys so iteration order (and thus assignment) is deterministic.
+    for key in sorted(strata.unique()):
+        idx = np.where((strata == key).to_numpy())[0]
+        shuffled = rng.permutation(idx)
+        # Deal round-robin: the i-th row in the shuffled stratum goes to fold i % n.
+        fold[shuffled] = np.arange(len(shuffled)) % n_folds
     df["fold"] = fold
     assert (df["fold"] >= 0).all(), "every client must be assigned to a fold"
     return df[["client_id", "treatment_flg", "target", "fold"]]
