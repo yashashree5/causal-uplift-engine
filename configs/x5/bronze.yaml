@@ -1,0 +1,20 @@
+# Bronze layer: raw CSV artifacts -> typed Parquet (ingestion/to_bronze.py).
+# Inherits dataset/paths settings from x5.yaml. Precedence: CLI flag > YAML > default.
+#
+# Bronze keeps every source row. Values that fail their declared type become NULL and are
+# counted in the bronze report; they are NOT dropped or cleaned here (cleaning is silver).
+
+extends: x5.yaml
+
+bronze:
+  # Where the raw artifacts are read from (relative to paths.data_root unless absolute).
+  input_subdir: downloads
+  # Where typed Parquet is written: <data_root>/<output_subdir>/<table>/...
+  output_subdir: bronze
+  # Where raw-landing manifests live (land_raw.py): <data_root>/<manifests_subdir>/<table>/ingest_date=*/manifest.json
+  manifests_subdir: manifests
+  # purchases is partitioned by calendar month of transaction_datetime (hive folder ym=YYYY-MM).
+  # Rows with a missing or unparseable timestamp go to ym=unknown, so no row is lost.
+  partition_unknown_label: unknown
+  # Written next to the tables; read by the bronze_quality task.
+  report_file: _bronze_report.json
