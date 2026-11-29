@@ -30,11 +30,16 @@ non-negative magnitudes.
 
 from __future__ import annotations
 
+import argparse
 import math
+import sys
 from collections.abc import Mapping
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Feature schema version. Bump when the set or definition of features changes;
 # it is written into gold as ``feature_version`` and into the data dictionary.
@@ -302,3 +307,113 @@ def client_features_from_tx(
     # Guarantee the exact contract: all 36 keys, nothing extra.
     assert set(row.keys()) == set(FEATURE_NAMES), "feature row must match FEATURE_NAMES exactly"
     return {name: row[name] for name in FEATURE_NAMES}
+
+
+def build_client_features_frame(
+    transactions: pd.DataFrame,
+    clients: pd.DataFrame,
+    *,
+    cutoff: datetime | pd.Timestamp | str,
+    feature_version: str = FEATURE_VERSION,
+) -> pd.DataFrame:
+    """Run the pure library over every client and return a gold client_features frame.
+
+    ``transactions`` is the full silver table (many clients); ``clients`` is the
+    bronze clients table (``client_id``, ``age``, ``gender``). Every client in
+    ``clients`` gets a row, even with no transactions (work-plan rule), so gold
+    covers all 400k clients.
+    """
+    tx = transactions.copy()
+    tx["client_id"] = tx["client_id"].astype("string")
+    tx["tx_ts"] = pd.to_datetime(tx["tx_ts"])
+    groups = dict(tuple(tx.groupby("client_id", sort=False))) if len(tx) else {}
+
+    clients = clients.copy()
+    clients["client_id"] = clients["client_id"].astype("string")
+
+    rows: list[dict] = []
+    for record in clients.to_dict("records"):
+        cid = record["client_id"]
+        profile = {"age": record.get("age"), "gender": record.get("gender")}
+        client_tx = groups.get(cid)
+        feats = client_features_from_tx(client_tx, cutoff=cutoff, profile=profile)
+        rows.append({"client_id": cid, **feats, "feature_version": feature_version})
+
+    columns = ["client_id", *FEATURE_NAMES, "feature_version"]
+    return pd.DataFrame(rows, columns=columns)
+
+
+# --------------------------------------------------------------------------- CLI
+
+
+def _main(argv: list[str] | None = None) -> int:
+    """DAG entry point: build gold client_features from silver + bronze clients."""
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    import duckdb
+
+    from features._gold_common import resolve_cutoff, silver_transactions_glob
+    from ingestion.x5_common import (
+        ConfigError,
+        atomic_write_json,
+        config_get,
+        data_root,
+        load_config,
+    )
+
+    parser = argparse.ArgumentParser(description="Build gold client_features from silver + clients.")
+    parser.add_argument("--config", default=None)
+    parser.add_argument("--data-root", default=None)
+    parser.add_argument("--version", default=FEATURE_VERSION)
+    args = parser.parse_args(argv)
+
+    config_path = args.config or str(_REPO_ROOT / "configs" / "x5" / "bronze.yaml")
+    try:
+        config = load_config(config_path)
+    except ConfigError as exc:
+        print(f"configuration error: {exc}", file=sys.stderr)
+        return 2
+
+    root = data_root(config, args.data_root)
+    bronze_root = root / config_get(config, "bronze.output_subdir", "bronze")
+    silver_root = root / "silver"
+    out_dir = root / "gold" / "client_features" / f"version={args.version}"
+
+    con = duckdb.connect()
+    try:
+        silver_glob = silver_transactions_glob(silver_root)
+        silver_relation = f"read_parquet('{silver_glob}')"
+        cutoff, cutoff_source = resolve_cutoff(config, con, silver_relation)
+        transactions = con.execute(f"SELECT * FROM {silver_relation}").fetchdf()
+        clients_glob = f"{(bronze_root / 'clients').as_posix()}/**/*.parquet"
+        clients = con.execute(
+            f"SELECT client_id, age, gender FROM read_parquet('{clients_glob}')"
+        ).fetchdf()
+    finally:
+        con.close()
+
+    frame = build_client_features_frame(
+        transactions, clients, cutoff=cutoff, feature_version=args.version
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    frame.to_parquet(out_dir / "data.parquet", index=False)
+    atomic_write_json(
+        out_dir / "_report.json",
+        {
+            "layer": "gold",
+            "table": "client_features",
+            "version": args.version,
+            "rows": int(len(frame)),
+            "cutoff": cutoff.isoformat(),
+            "cutoff_source": cutoff_source,
+        },
+    )
+    print(
+        f"[gold.client_features] clients={len(frame):,} version={args.version} "
+        f"cutoff={cutoff.isoformat()} ({cutoff_source})"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())
