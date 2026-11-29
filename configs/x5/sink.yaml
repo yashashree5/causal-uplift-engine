@@ -1,0 +1,14 @@
+# Raw stream sink: archive Pub/Sub events from x5-raw-sink to raw/stream/transactions/dt=YYYY-MM-DD/
+# Inherits dataset/paths/gcp settings from x5.yaml (TEA-23).
+#
+# Precedence: CLI flag > environment (X5_GCS_BUCKET, GOOGLE_CLOUD_PROJECT, PUBSUB_EMULATOR_HOST) > YAML > default.
+
+extends: x5.yaml
+
+sink:
+  subscription: x5-raw-sink
+  object_prefix: raw/stream/transactions
+  flush_every: 500
+  flush_interval_s: 10.0
+  pull_max_messages: 100
+  pull_timeout_s: 5.0
