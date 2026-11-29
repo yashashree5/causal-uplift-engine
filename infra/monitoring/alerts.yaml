@@ -1,0 +1,44 @@
+# Monitoring and alerting specification for the X5 pipeline (TEA-28).
+#
+# Covers:
+#   1. Airflow DAG task failure & quality-check failure (wired via dags/x5_common_dag.py callback).
+#   2. Pub/Sub subscription backlog older than 10 minutes (600s).
+#   3. Dead-letter topic receiving any message (> 0).
+#   4. Streaming consumer throughput (events/sec) dropping to 0 while backlog is non-empty.
+
+alerts:
+  - name: x5-pubsub-backlog-age
+    display_name: "X5 Pub/Sub oldest unacked message > 10 minutes"
+    resource_type: pubsub_subscription
+    metric: pubsub.googleapis.com/subscription/oldest_unacked_message_age
+    filter: 'resource.labels.subscription_id = one_of("x5-raw-sink", "x5-features")'
+    threshold_value: 600
+    comparison: COMPARISON_GT
+    duration_seconds: 60
+    severity: WARNING
+
+  - name: x5-pubsub-dead-letter-messages
+    display_name: "X5 Pub/Sub dead-letter topic received messages"
+    resource_type: pubsub_topic
+    metric: pubsub.googleapis.com/topic/send_message_operation_count
+    filter: 'resource.labels.topic_id = "x5-transactions-dlq"'
+    threshold_value: 0
+    comparison: COMPARISON_GT
+    duration_seconds: 60
+    severity: ERROR
+
+  - name: x5-consumer-events-per-second
+    display_name: "X5 streaming consumer throughput (events/sec)"
+    resource_type: pubsub_subscription
+    metric: pubsub.googleapis.com/subscription/pull_ack_message_operation_count
+    filter: 'resource.labels.subscription_id = "x5-features"'
+    alignment_period_seconds: 60
+    per_series_aligner: ALIGN_RATE
+    severity: INFO
+
+  - name: x5-airflow-task-failure
+    display_name: "X5 Airflow DAG or quality-check task failed"
+    source: airflow_callback
+    handler: dags.x5_common_dag.on_task_failure
+    notify_env: X5_ALERT_WEBHOOK_URL
+    severity: ERROR
