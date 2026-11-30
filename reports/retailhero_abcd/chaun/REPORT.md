@@ -25,7 +25,7 @@ Validation selected CHAUN CD. Its gain over archived original CausalPFN was **+5
 
 ## Seed-matched CausalPFN replication
 
-**43 of 80** seed-matched CausalPFN fits are available. **0 of 16** configurations have all 5 seed pairs. Each pair uses the same seed, inputs and evaluation customers.
+**80 of 80** seed-matched CausalPFN fits are available. **16 of 16** configurations have all 5 seed pairs. Each pair uses the same seed, inputs and evaluation customers.
 
 ## Shared Direct LLM benchmark
 

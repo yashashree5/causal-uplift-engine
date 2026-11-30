@@ -41,7 +41,7 @@ def load_studies(inputs, kanite):
     return studies
 
 
-def load_fits(inputs, studies):
+def load_fits(inputs, studies, *, with_curve_metrics=False):
     data = x5.cohort(
         "full",
         prepared=inputs / "retailhero_removal/prepared.npz",
@@ -87,6 +87,12 @@ def load_fits(inputs, studies):
                         scores[part], split["id"], split["t"], split["y"], reach
                     )
             rankings[host, c, seed] = x5.rank_policy(scores["test"], data["test"]["id"]).astype(np.int32)
+            if with_curve_metrics:
+                from sklift.metrics import qini_auc_score, uplift_auc_score
+
+                test = data["test"]
+                row["qini"] = qini_auc_score(test["y"], scores["test"], test["t"])
+                row["auuc"] = uplift_auc_score(test["y"], scores["test"], test["t"])
         primary = "validation_10%" if host == "CHAUN" else "validation_30%"
         np.testing.assert_allclose(
             row[primary], fit.get("validation_value", fit.get("validation")), atol=1e-8

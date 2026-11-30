@@ -11,6 +11,8 @@ Each notebook opens with the completed five-seed results at 10% and 30% SMS reac
 
 Open **Five-seed ranges across SMS budgets** in any X5 notebook to see mean yield and the five-seed minimum and maximum at 10%, 20%, 30% and 50% reach. The companion plot shows paired 95% intervals for gains over each model’s Baseline. Edit `CONFIGS_BY_MODEL` to view other configurations. [Range table for all 16 configurations](../reports/x5-comparison/five-seed-ranges.csv)
 
+The **Validation and evaluation** plots show all 16 configurations at 10% and 30% reach and mark the validation-selected configurations. **Per-seed gains for every configuration** shows the five individual gains and their mean at both reaches. Edit `SEED_REACHES` to include 20% and 50%. Each pairwise notebook also covers component contributions and removal, budget changes, same-input differences, and ranking quality. [Individual seed scores](../reports/x5-comparison/five-seed-scores.csv)
+
 To explore a notebook locally, run these commands from the repository root and select **Run All Cells**.
 
 ```sh

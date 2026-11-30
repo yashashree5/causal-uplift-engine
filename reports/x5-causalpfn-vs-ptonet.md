@@ -176,9 +176,9 @@ The TabPFN uplift component used one frozen TabPFN-3.5 estimator per outcome arm
 
 The LLM uplift component used the archived Qwen3 8B NF4 checkpoint, 2,048 factual prompts per LoRA adapter, and inference batches of eight. All prompts fit the 512-token cap with the archived 18 summaries and up to eight baskets.
 
-## Interim five-seed snapshot at 10% reach
+## Five-seed gains at 10% reach
 
-Each panel compares all 15 feature combinations with the baseline for the same model and seed. Counts include the baseline runs. A five-run mean appears once all five gains are available. The registered comparisons above use the original runs.
+Each panel shows 80 completed fits across 16 configurations and five seeds. Each numbered column subtracts the baseline score for that model and seed. The last column averages the five gains. The registered comparisons above use the original runs. [Per-seed evaluation scores at all four budgets](x5-comparison/five-seed-scores.csv)
 
 ![Gains for the five shared seeds](retailhero_abcd/figures/matched_seed_gains_10pct.png)
 
