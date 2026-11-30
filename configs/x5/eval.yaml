@@ -1,0 +1,13 @@
+# Shared evaluation settings for every X5 model (M0 now, M1-M4 next semester).
+# Read by `python -m eval.harness`. Relative paths are resolved against the repository root.
+
+# SMS budgets: share of customers targeted, highest predicted uplift first.
+reaches: [0.1, 0.2, 0.3]
+
+bootstrap:
+  n_resamples: 1000
+  seed: 82718        # the paper's seed, also used for the folds
+  confidence: 0.95
+
+# Each run is written to <results_root>/<model>/<run_id>/.
+results_root: results
