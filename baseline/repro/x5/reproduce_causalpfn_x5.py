@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (long provenance and log lines kept as written)
 """Run the official X5 feature extraction and five-fold Qini evaluation.
 
 Uses an existing Python environment; never installs packages at import time.
@@ -8,7 +9,6 @@ The original attachment is preserved. See README.md for fixes and limitations.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import gc
 import hashlib
 import importlib
@@ -16,18 +16,18 @@ import importlib.metadata
 import importlib.util
 import json
 import os
-from pathlib import Path
 import platform
 import random
 import subprocess
 import sys
 import time
 import types
+from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
-
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = "5b55b207fdc1e8443df5949b483627bfa7cf990e"
@@ -187,7 +187,7 @@ def summarize(output, datasets, get_qini_curve):
     raw = pd.DataFrame(index=METHODS, columns=list(datasets), dtype=float)
     timing = []
     completed = 0
-    for name, ds in datasets.items():
+    for name, _ds in datasets.items():
         for method in METHODS:
             parts = []
             for i in range(5):
@@ -263,7 +263,7 @@ def main():
     load_source("x5_benchmarks.baselines.base", args.repo / "benchmarks/baselines/base.py")
     econml = load_source("x5_benchmarks.baselines.econml", args.repo / "benchmarks/baselines/econml.py")
     baselines = {name: getattr(econml, cls)(hpo=False) for name, cls in zip(METHODS[1:], [
-        "TLearnerBaseline", "SLearnerBaseline", "XLearnerBaseline", "DALearnerBaseline", "ForestDRLearnerBaseline"])}
+        "TLearnerBaseline", "SLearnerBaseline", "XLearnerBaseline", "DALearnerBaseline", "ForestDRLearnerBaseline"], strict=False)}
     config = {"runner_sha256": digest_file(__file__), "commit": COMMIT, "weights_sha256": WEIGHT_HASH,
               "data_md5": DATA_HASHES, "seed": SEED, "n_folds": 5, "max_context_length": 50_000,
               "max_query_length": 4096, "num_neighbours": 1024, "methods": METHODS,

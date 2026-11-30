@@ -30,9 +30,8 @@ import sys
 # ---------------------------------------------------------------------------
 REPO_URL = "https://github.com/vdblm/CausalPFN.git"
 REPO_DIR = "/kaggle/working/CausalPFN" if os.path.isdir("/kaggle/working") else os.path.abspath("CausalPFN")
-OUTPUT_DIR = (
-    "/kaggle/working/causalpfn_repro" if os.path.isdir("/kaggle/working") else os.path.abspath("causalpfn_repro")
-)
+ON_KAGGLE = os.path.isdir("/kaggle/working")
+OUTPUT_DIR = "/kaggle/working/causalpfn_repro" if ON_KAGGLE else os.path.abspath("causalpfn_repro")
 
 SEED = 82718                  # the authors' seed
 N_FOLDS = 5
