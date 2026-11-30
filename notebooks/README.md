@@ -17,3 +17,7 @@ python -m jupyterlab notebooks
 ```
 
 In the PTONet and CHAUN study sections, set `REACH` to explore a particular SMS budget or change `BUDGET_CONFIGS` to follow individual configurations. The CHAUN study also has an [HTML snapshot](retailhero_chaun_vs_causalpfn.html). [Published evaluation grid](../reports/retailhero_abcd/kanite/grid.csv) · [Shared validation scores](../reports/x5-comparison/validation.csv)
+
+## Archived baseline notebooks
+
+[Criteo](archive/baseline_criteo.ipynb) and [Hillstrom](archive/baseline_hillstrom.ipynb) contain the executed CausalPFN baseline reproductions.

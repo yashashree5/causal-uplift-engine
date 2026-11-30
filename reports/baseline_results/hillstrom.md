@@ -1,6 +1,6 @@
 # Hillstrom baseline results
 
-The [executed Hillstrom notebook](../../notebooks/baseline_hillstrom.ipynb) ran CausalPFN and four classical comparators on both email arms. All **50 method-folds** completed in **249.6 seconds**. The notebook includes the captured fold outputs and both Table 2 mappings.
+The [executed Hillstrom notebook](../../notebooks/archive/baseline_hillstrom.ipynb) ran CausalPFN and four classical comparators on both email arms. All **50 method-folds** completed in **249.6 seconds**. The notebook includes the captured fold outputs and both Table 2 mappings.
 
 [Aggregate scores (CSV)](hillstrom.csv)
 

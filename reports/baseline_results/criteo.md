@@ -8,7 +8,7 @@ The gap is the run's normalized Qini minus the published normalized Qini. PASS m
 
 ## 50,000 rows from Criteo v2.1
 
-The [executed Criteo notebook](../../notebooks/baseline_criteo.ipynb) ran all 25 method-folds in **124.6 seconds** after data preparation. Each fold had 40,000 training and 10,000 held-out rows. CausalPFN ranked **4 out of 5** with normalized Qini **0.841598**. The top method was **X-learner**.
+The [executed Criteo notebook](../../notebooks/archive/baseline_criteo.ipynb) ran all 25 method-folds in **124.6 seconds** after data preparation. Each fold had 40,000 training and 10,000 held-out rows. CausalPFN ranked **4 out of 5** with normalized Qini **0.841598**. The top method was **X-learner**.
 
 | Method | Qini | Normalized Qini | Table 2 reference | Gap | ±0.05 |
 | --- | ---: | ---: | ---: | ---: | :---: |
