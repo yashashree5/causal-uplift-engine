@@ -1,5 +1,18 @@
 # X5 RetailHero · CausalPFN vs CHAUN
 
+## Five-seed comparison
+
+Both models completed 80 fits across the same 16 configurations and five seeds. Validation selected each configuration at the indicated reach. Evaluation yields are incremental buyers per 1,000 SMS on the common 40,008-customer cohort.
+
+| Reach | Augmented CausalPFN | CausalPFN yield | CHAUN choice | CHAUN yield | Paired gain [95% interval] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10% | B | 69.48 | CD | 100.03 | +30.55 [−0.002, +59.89] |
+| 30% | D | 56.05 | Original | 54.24 | −1.82 [−16.22, +12.71] |
+
+CausalPFN ran on GPU for 5.643 summed fit-hours and CHAUN ran on CPU for 1.178 summed fit-hours. [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_chaun_vs_causalpfn.ipynb)
+
+## Original study results
+
 At 10% reach CHAUN CD scored 31.31 above CausalPFN B on evaluation. At 30%, validation selected CHAUN Original, which scored 2.16 below CausalPFN D on evaluation. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_chaun_vs_causalpfn.ipynb) · [Four-model summary](README.md)
 
 ## Configuration selection at 10% and 30% reach
@@ -96,4 +109,4 @@ CD adds the Qwen uplift score and four formulas. Giving CausalPFN those same inp
 
 The 80 core CHAUN fits (16 configurations × five seeds) took 70.68 minutes of summed fit time, including checkpoint replay. The two additional formula controls are outside this total. All four models reuse the prepared feature blocks. [Per-configuration times](retailhero_abcd/chaun/decision-table.csv) · [Shared feature costs](retailhero_abcd/compute.json)
 
-CHAUN used nominal inverse-propensity weighting. Its checkpoints and configuration were chosen at 10% validation reach. The main comparison averages five CHAUN policy values and uses one archived CausalPFN seed. The separate replication archive contains 43 of 80 requested seed-matched CausalPFN fits. The 95% intervals resample customers with treatment stratification and condition on the fitted rankings. The previously examined cohort and differing seed coverage limit claims about future campaigns. [Detailed study and replication coverage](retailhero_abcd/chaun/REPORT.md) · [Per-seed counts and scores](retailhero_abcd/chaun/seed-policies.csv)
+CHAUN used nominal inverse-propensity weighting. Its checkpoints and configuration were chosen at 10% validation reach. The original comparison averaged five CHAUN policy values and used one archived CausalPFN seed. The interim replication snapshot covered 43 of 80 CausalPFN fits. The 95% intervals resample customers with treatment stratification and condition on the fitted rankings. The previously examined cohort and differing seed coverage limit claims about future campaigns. [Detailed study and replication coverage](retailhero_abcd/chaun/REPORT.md) · [Per-seed counts and scores](retailhero_abcd/chaun/seed-policies.csv)

@@ -1,8 +1,46 @@
 # X5 RetailHero · Four-model summary
 
-At **10% SMS reach**, CHAUN CD had the highest evaluation yield among the validation-selected policies, **100.03 incremental buyers per 1,000 SMS**. At **30% reach**, CausalPFN D had the highest point estimate, **56.39**. The paired intervals at 30% include zero for all three challengers. [Four-model notebook](../notebooks/retailhero_four_model_summary.ipynb)
+## Five-seed results
 
-## Choosing a configuration at 10% and 30% reach
+All **320 fits** completed. Among the validation-selected policies, CHAUN CD had the highest five-seed evaluation yield at **10% SMS reach** (**100.03 incremental buyers per 1,000 SMS**). At **30% reach**, CausalPFN D had the highest point estimate (**56.05**). All six pairwise 95% intervals include zero. [Fit coverage, hardware and time](#fit-coverage-hardware-and-time) · [Four-model notebook](../notebooks/retailhero_four_model_summary.ipynb)
+
+| Policy | 10% choice | 10% validation | 10% evaluation | 30% choice | 30% validation | 30% evaluation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CausalPFN · Baseline | Original | 119.66 | 46.58 | Original | 53.59 | 50.38 |
+| CausalPFN · Best augmented | B | 116.10 | 69.48 | D | 81.66 | 56.05 |
+| PTONet | BD | 104.62 | 75.45 | AB | 72.33 | 51.44 |
+| CHAUN | CD | 126.25 | 100.03 | Original | 65.93 | 54.24 |
+| KANITE | BC | 108.59 | 76.36 | AB | 72.92 | 47.33 |
+
+Each configuration was ranked by its mean validation yield across the five seeds at the specified reach. CausalPFN Baseline uses the six original fields. Its augmented policy is selected among the 15 configurations with added features. Each challenger is selected among all 16. Evaluation yields average the five seed-specific policies on the same 40,008 customers. At 10% reach each policy contacts 4,001 customers, and at 30% it contacts 12,002.
+
+| Comparison and detailed report | 10% gain vs augmented CausalPFN [95% interval] | 30% gain vs augmented CausalPFN [95% interval] |
+| --- | ---: | ---: |
+| [CausalPFN vs PTONet](x5-causalpfn-vs-ptonet.md) | +5.97 [−24.19, +34.49] | −4.61 [−20.02, +9.80] |
+| [CausalPFN vs CHAUN](x5-causalpfn-vs-chaun.md) | +30.55 [−0.002, +59.89] | −1.82 [−16.22, +12.71] |
+| [CausalPFN vs KANITE](x5-causalpfn-vs-kanite.md) | +6.88 [−23.75, +35.73] | −8.73 [−24.49, +6.44] |
+
+The paired, pointwise intervals use the same 5,000 treatment-stratified customer bootstrap draws across all seeds and models and condition on their fitted rankings. The evaluation cohort had been examined previously. [Five-seed selections and comparisons](x5-comparison/five-seed-selected.csv)
+
+## Fit coverage, hardware and time
+
+All four models completed the same five seeds (`82718`, `20261123`, `20261124`, `20261125`, `20261126`) for each of 16 configurations. The configurations were **Original**, A, B, C, D, AB, AC, AD, BC, BD, CD, ABC, ABD, ACD, BCD, and ABCD. Each fit used 140,027 training customers and 20,004 validation customers. [ABCD feature definitions](#how-the-abcd-methods-use-purchase-history)
+
+| Model | Device | Configurations | Seeds per configuration | Fits | Summed fit time | Median seconds per fit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CausalPFN | GPU | 16 | 5 | 80 | 5 h 38 m 35 s | 271.00 |
+| PTONet | CPU | 16 | 5 | 80 | 39 m 13 s | 28.32 |
+| CHAUN | CPU | 16 | 5 | 80 | 1 h 10 m 41 s | 45.69 |
+| KANITE | GPU | 16 | 5 | 80 | 1 m 03 s | 0.72 |
+| **Total** |  |  |  | **320** | **7 h 29 m 31 s** |  |
+
+The workstation used an **NVIDIA GeForce RTX 4080 SUPER** (16 GB VRAM) and an **Intel Core i9-14900K**. The recorded software environment was Windows 10 (build 19045), Python 3.10.19, PyTorch 2.3.1+cu121 and CUDA 12.1. CausalPFN used the GPU for its pretrained estimator, and KANITE used it for spline-network training and scoring. PTONet and CHAUN ran on CPU. [Run environment and verified study hashes](x5-comparison/five-seed-environment.json)
+
+Time is the sum of the recorded wall-clock seconds for each completed host fit, including validation and scoring as recorded by its runner. Parallel jobs can overlap. For CausalPFN, the runner recorded **2.067 hours** preparing the in-context fits and **3.571 hours** on inference. CHAUN and KANITE include checkpoint replay. The sum counts each completed fit once, including previously fitted policies reused in the matched study. Shared ABCD feature construction, retries, the two CHAUN formula controls and bootstrap analysis are outside this total. [Per-fit times, validation and evaluation scores](x5-comparison/five-seed-fits.csv) · [Shared feature costs](retailhero_abcd/compute.json) · [Reproduce the five-seed report](../experiments/retailhero_abcd/five_seed_report.py)
+
+## Original study results at 10% and 30% reach
+
+The following tables preserve the earlier comparison using one CausalPFN seed, three seeds each for PTONet and KANITE, and five CHAUN seeds.
 
 CausalPFN Baseline uses the six original features. At each reach, select the best augmented CausalPFN from the 15 configurations with added features. PTONet, CHAUN and KANITE each select from all 16 configurations. Selection uses 20,004 validation customers. Evaluation uses a separate cohort of 40,008 customers, with 4,001 contacted at 10% reach and 12,002 at 30%. Scores are 1,000 times the difference in purchase rates between the randomized SMS and no-SMS arms among the customers each policy selects. Higher is better.
 
@@ -16,7 +54,7 @@ CausalPFN Baseline uses the six original features. At each reach, select the bes
 
 **B was the best augmented CausalPFN at 10% reach, and D at 30%.** On evaluation, B scored 21.71 buyers per 1,000 SMS above Baseline at 10%, and D scored 5.79 above Baseline at 30%. [Baseline customer-split audit](x5-causalpfn-vs-ptonet.md#why-the-causalpfn-baseline-changed-rank) · [All 128 validation scores](x5-comparison/validation.csv) · [Selected policies and paired intervals](x5-comparison/selected.csv)
 
-## Pairwise comparisons and notebooks
+## Original pairwise comparisons and notebooks
 
 Each difference below is the challenger’s evaluation score minus the best augmented CausalPFN’s evaluation score at the same reach (B at 10%, D at 30%). All six paired, pointwise 95% intervals include zero.
 
@@ -39,7 +77,7 @@ Every model receives the same six pre-SMS loyalty summaries in **Original**. Eac
 
 For example, KANITE ABD receives the basket embedding, tabular uplift estimate and four formulas alongside its six original inputs. The hosts share the feature construction. Supervised blocks B and C use out-of-fold scores for training customers. [Feature protocol and exact formulas](../experiments/retailhero_abcd/PROTOCOL.md)
 
-## How the selected policies perform as reach widens
+## Original policies across four contact budgets
 
 Each row keeps its configuration fixed across all four budgets. This lets readers distinguish a change in the customers contacted from a change in the chosen configuration.
 

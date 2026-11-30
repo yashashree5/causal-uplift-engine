@@ -106,3 +106,5 @@ python experiments/retailhero_abcd/comparison_figures.py
 ```
 
 The figure command and the four notebooks run from the published tables alone. [Four-model report](../../reports/README.md) · [Notebook index](../../notebooks/README.md)
+
+For the matched five-seed replication, run `python experiments/retailhero_abcd/five_seed_report.py --inputs PATH_TO_STUDY/outputs` after both the CausalPFN/PTONet and CHAUN archives are complete. The command also reads the completed five-seed KANITE archive from this checkout's outputs directory (override with `--kanite`). It verifies each fit's completion record, files, customer IDs and primary validation score, then exports the 320 fit timings, environment, reach-specific selections and paired evaluation intervals under `reports/x5-comparison/`.

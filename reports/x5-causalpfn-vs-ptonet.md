@@ -1,5 +1,18 @@
 # X5 RetailHero · CausalPFN vs PTONet
 
+## Five-seed comparison
+
+Both models completed 80 fits across the same 16 configurations and five seeds. Validation selected each configuration at the indicated reach. Evaluation yields are incremental buyers per 1,000 SMS on the common 40,008-customer cohort.
+
+| Reach | Augmented CausalPFN | CausalPFN yield | PTONet choice | PTONet yield | Paired gain [95% interval] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10% | B | 69.48 | BD | 75.45 | +5.97 [−24.19, +34.49] |
+| 30% | D | 56.05 | AB | 51.44 | −4.61 [−20.02, +9.80] |
+
+CausalPFN ran on GPU for 5.643 summed fit-hours and PTONet ran on CPU for 0.653 summed fit-hours. [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb)
+
+## Original study results
+
 At 10% reach PTONet BD scored 6.41 above CausalPFN B on evaluation. At 30%, PTONet A scored 3.83 below CausalPFN D. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) · [Four-model summary](README.md)
 
 ## Configuration selection at 10% and 30% reach
@@ -163,7 +176,7 @@ The TabPFN uplift component used one frozen TabPFN-3.5 estimator per outcome arm
 
 The LLM uplift component used the archived Qwen3 8B NF4 checkpoint, 2,048 factual prompts per LoRA adapter, and inference batches of eight. All prompts fit the 512-token cap with the archived 18 summaries and up to eight baskets.
 
-## Five-seed follow-up at 10% reach
+## Interim five-seed snapshot at 10% reach
 
 Each panel compares all 15 feature combinations with the baseline for the same model and seed. Counts include the baseline runs. A five-run mean appears once all five gains are available. The registered comparisons above use the original runs.
 

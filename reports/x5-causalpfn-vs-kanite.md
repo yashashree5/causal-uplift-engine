@@ -1,5 +1,18 @@
 # X5 RetailHero · CausalPFN vs KANITE
 
+## Five-seed comparison
+
+Both models completed 80 fits across the same 16 configurations and five seeds. Validation selected each configuration at the indicated reach. Evaluation yields are incremental buyers per 1,000 SMS on the common 40,008-customer cohort.
+
+| Reach | Augmented CausalPFN | CausalPFN yield | KANITE choice | KANITE yield | Paired gain [95% interval] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10% | B | 69.48 | BC | 76.36 | +6.88 [−23.75, +35.73] |
+| 30% | D | 56.05 | AB | 47.33 | −8.73 [−24.49, +6.44] |
+
+CausalPFN ran on GPU for 5.643 summed fit-hours and KANITE ran on GPU for 0.017 summed fit-hours. [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb)
+
+## Original study results
+
 Validation chose KANITE ABD at both reaches. On evaluation it scored 13.03 above CausalPFN B at 10% and 1.38 below CausalPFN D at 30%. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb) · [Four-model summary](README.md)
 
 ## Configuration selection at 10% and 30% reach

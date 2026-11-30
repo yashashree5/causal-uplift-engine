@@ -1,0 +1,43 @@
+{
+  "runtime": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "python": "3.10.19 (main, Oct 31 2025, 22:56:24) [MSC v.1944 64 bit (AMD64)]",
+    "pytorch": "2.3.1+cu121",
+    "cuda": "12.1",
+    "gpu": "NVIDIA GeForce RTX 4080 SUPER"
+  },
+  "devices": {
+    "CausalPFN": "CUDA",
+    "PTONet": "CPU",
+    "CHAUN": "CPU",
+    "KANITE": "CUDA"
+  },
+  "seeds": [
+    82718,
+    20261123,
+    20261124,
+    20261125,
+    20261126
+  ],
+  "configurations": [
+    "Original",
+    "A",
+    "B",
+    "C",
+    "D",
+    "AB",
+    "AC",
+    "AD",
+    "BC",
+    "BD",
+    "CD",
+    "ABC",
+    "ABD",
+    "ACD",
+    "BCD",
+    "ABCD"
+  ],
+  "matched_manifest_sha256": "f5ba8e4fdf283893cecffc0614dc82c9e290ba52e046aa1cee12710bd88ce8cf",
+  "chaun_lock_sha256": "dfa3f8fd6c5dfa2b398ea25279218339d4dbe82c4de3f176581feef7eb00acde",
+  "kanite_lock_sha256": "990d77e5b6753da9274eb0ee88adc02497ed620dabfe2abdb4bf334e7d8a5348"
+}
