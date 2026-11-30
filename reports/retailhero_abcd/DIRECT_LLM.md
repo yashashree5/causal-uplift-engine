@@ -28,7 +28,7 @@ Scores are incremental buyers per 1,000 SMS sent. At 10% reach, Qwen had its lar
 
 Xu et al. include a standalone **LLM** benchmark that prompts a language model to predict the conditional average treatment effect (CATE) from a textualized profile. Their main **CURL** method uses a causal host and LLM embeddings for selected customers. We adapted the standalone benchmark to the X5 randomized SMS campaign. The model, profile, prompt and numerical scale below are choices for X5. [CURL, Appendix A.2](https://arxiv.org/html/2607.26599v1#A1.SS2)
 
-The original X5 study also recorded **standalone C**. It uses a Qwen3 8B LoRA adapter trained on observed purchases, prompts separately under SMS and no SMS, and ranks by the difference between those two forecasts. At 30% reach, the frozen direct prompt scored 3.47 higher than standalone C (paired 95% interval −15.51 to +21.28). [Earlier standalone evaluation](REPORT.md#standalone-feature-diagnostics)
+The original X5 study also recorded **standalone C**. It uses a Qwen3 8B LoRA adapter trained on observed purchases, prompts separately under SMS and no SMS, and ranks by the difference between those two forecasts. At 30% reach, the frozen direct prompt scored 3.47 higher than standalone C (paired 95% interval −15.51 to +21.28). [Earlier standalone evaluation](../x5-causalpfn-vs-ptonet.md#standalone-policies-at-10-reach)
 
 ## How one customer gets a score
 

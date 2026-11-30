@@ -1,14 +1,14 @@
-# X5 RetailHero SMS uplift results
+# X5 RetailHero experiment archive
 
-The [KANITE comparison](kanite/REPORT.md) covers all sixteen configurations and compares four models on the same customers.
+The four reports are organized by model. [Four-model summary](../README.md) · [CausalPFN vs PTONet](../x5-causalpfn-vs-ptonet.md) · [CausalPFN vs CHAUN](../x5-causalpfn-vs-chaun.md) · [CausalPFN vs KANITE](../x5-causalpfn-vs-kanite.md)
 
-The [CHAUN extension](chaun/REPORT.md) reports the five-seed evaluation at 10% SMS reach. The [comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb) includes all four SMS budgets.
+This archive contains the configuration tables, notebooks, and reproducibility records behind those reports. [CHAUN comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb)
 
 Explore the configuration scores, budget profiles and paired comparisons in the [ABCD results notebook](../../notebooks/retailhero_ptonet_vs_causalpfn.ipynb).
 
 A frozen Qwen3 8B estimates the SMS effect directly from each customer's purchase history. The follow-up evaluates its ranking alongside the baseline and all four components for both PTONet and CausalPFN. [Standalone LLM comparison](DIRECT_LLM.md)
 
-At 30% reach, PTONet with all four components gained an estimated **8.19 incremental buyers per 1,000 SMS** over baseline PTONet. CausalPFN with the same components gained **0.41** over baseline CausalPFN. Both paired 95% intervals include zero. Across all seven prespecified comparisons, none established a gain after the Holm correction. [Registered comparisons and full report](REPORT.md)
+At 30% reach, PTONet with all four components gained an estimated **8.19 incremental buyers per 1,000 SMS** over baseline PTONet. CausalPFN with the same components gained **0.41** over baseline CausalPFN. Both paired 95% intervals include zero. Across all seven prespecified comparisons, none established a gain after the Holm correction. [Registered comparisons and full report](../x5-causalpfn-vs-ptonet.md)
 
 | Model at 30% reach | Baseline score | Full-model score | Full-model gain | Paired 95% interval for gain | Holm-adjusted p |
 |---|---:|---:|---:|---:|---:|
@@ -19,7 +19,7 @@ At 30% reach, PTONet with all four components gained an estimated **8.19 increme
 
 ![Gain over each model’s baseline at four budgets](figures/budget_gains.png)
 
-[Component contributions and paired changes in gain](REPORT.md#what-each-component-contributes-at-each-sms-budget) · [All budget-pair estimates](budget-changes.csv)
+[Component contributions and paired changes in gain](../x5-causalpfn-vs-ptonet.md#what-each-component-contributes-at-each-sms-budget) · [All budget-pair estimates](budget-changes.csv)
 
 ## Reading the scores
 
@@ -47,7 +47,7 @@ The gains chart compares the baseline, full configuration and highest-scoring co
 
 | File | What to check |
 |---|---|
-| [Full report](REPORT.md) | Registered comparisons, component removals, standalone uplift scores, costs and interpretation. |
+| [Full report](../x5-causalpfn-vs-ptonet.md) | Registered comparisons, component removals, standalone uplift scores, costs and interpretation. |
 | [Decision table](decision-table.csv) | Archived scores from the original evaluation. The report presents 16 configurations per model across four budgets. Each row includes the absolute score and the gain versus that model’s baseline. |
 | [Paired comparisons](comparisons.csv) | 220 comparisons with estimates, paired uncertainty and comparison family. |
 | [Factorial effects](factorial-effects.csv) | 32 average effects, each computed across eight matched configuration pairs. |

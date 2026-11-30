@@ -1,4 +1,6 @@
-# KANITE on X5 RetailHero
+# X5 RetailHero · KANITE experiment details
+
+[Four-model overview](../../README.md) · [CausalPFN vs KANITE](../../x5-causalpfn-vs-kanite.md)
 
 Validation selected **ABD**. At 30% reach it produced **55.01 incremental buyers per 1,000 SMS** on the 40,008-customer evaluation cohort. Its paired gain over fixed original CausalPFN was +4.40 (95% interval −12.35 to +20.22), over validation-selected PTONet A was +2.45 (−7.04 to +12.50), and against validation-selected CHAUN CD was −5.71 (−17.28 to +5.64). All six primary comparisons had Holm-adjusted p = 1.00. These are exploratory results on the previously evaluated cohort. [Six primary comparisons](primary.csv)
 
