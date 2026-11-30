@@ -1,4 +1,4 @@
-"""Evaluation: Qini, normalization, bootstrap.
+"""Evaluation harness shared by every X5 model: the only code that computes metrics.
 
-Reads only prediction files (docs/DATA_CONTRACTS.md section 5).
+Models write a predictions table (see eval/README.md); eval.harness scores it.
 """
