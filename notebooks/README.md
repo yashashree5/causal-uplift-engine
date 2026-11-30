@@ -9,6 +9,8 @@
 
 Each notebook opens with the completed five-seed results at 10% and 30% SMS reach, followed by the earlier study. Each comparison reports CausalPFN Baseline and uses the best augmented CausalPFN as the reference. The notebooks run on CPU. Their timing tables show the devices used for the original fits. The four-model notebook also shows the two Qwen workloads timed separately. [Five-seed fit records](../reports/x5-comparison/five-seed-fits.csv) · [Five-seed selections](../reports/x5-comparison/five-seed-selected.csv) · [Shared Qwen costs](../reports/README.md#shared-qwen-costs)
 
+Open **Five-seed ranges across SMS budgets** in any X5 notebook to see mean yield and the five-seed minimum and maximum at 10%, 20%, 30% and 50% reach. The companion plot shows paired 95% intervals for gains over each model’s Baseline. Edit `CONFIGS_BY_MODEL` to view other configurations. [Range table for all 16 configurations](../reports/x5-comparison/five-seed-ranges.csv)
+
 To explore a notebook locally, run these commands from the repository root and select **Run All Cells**.
 
 ```sh
