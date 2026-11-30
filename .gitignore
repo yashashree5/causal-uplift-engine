@@ -6,6 +6,12 @@ wandb/
 *.npy
 *.npz
 *.csv
+!reports/retailhero_abcd/budget-changes.csv
+!reports/retailhero_abcd/validation-10pct.csv
+!reports/retailhero_abcd/validation-20pct.csv
+!reports/retailhero_abcd/validation-30pct.csv
+!reports/retailhero_abcd/matched-seed-scores.csv
+!reports/retailhero_abcd/matched-seed-progress.csv
 *.csv.gz
 
 # Secrets
