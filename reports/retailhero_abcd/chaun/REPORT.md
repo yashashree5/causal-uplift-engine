@@ -1,22 +1,44 @@
-# X5 RetailHero CHAUN results at 10% SMS reach
+# X5 RetailHero CHAUN versus CausalPFN
 
-Validation selected **CD**. Its five-seed mean was **100.03 incremental buyers per 1,000 SMS** among the top 4,001 of 40,008 evaluation customers. Its paired difference from original CausalPFN was **+53.02** (95% interval +24.36 to +82.95, Holm-adjusted p = 0.0016).
+## Same inputs at 10% reach
 
-## Four planned comparisons at 10% reach
+Values are incremental buyers per 1,000 SMS. CHAUN averages 5 fitted policies. Archived CausalPFN contributes one fitted policy per configuration.
 
-| CHAUN configuration | Reference | Gain per 1,000 SMS | Paired 95% interval | Holm p |
-|---|---|---:|---:|---:|
+| Configuration | CHAUN | Archived CausalPFN | CHAUN minus archived CausalPFN [95% interval] |
+| --- | --- | --- | --- |
+| Original | 83.86 | 47.01 | +36.85 [+7.73, +66.55] |
+| CD | 100.03 | 67.71 | +32.31 [+6.03, +61.65] |
+| ABCD | 77.11 | 85.41 | -8.30 [-35.97, +19.85] |
+
+CHAUN led in 8 of 16 core configurations. 0 met the exploratory Holm-adjusted 0.05 threshold. Intervals are pointwise and pair customers across policies.
+
+## Planned comparison with archived original CausalPFN
+
+Validation selected CHAUN CD. Its gain over archived original CausalPFN was **+53.02** [+24.36, +82.95], Holm-adjusted p = 0.0016. The adjustment covers the 4 planned comparisons.
+
+| CHAUN challenger | Reference | Gain | Paired 95% interval | Holm p |
+| --- | --- | --- | --- | --- |
 | ABCD | CHAUN Original | -6.75 | [-27.57, +13.53] | 1.0000 |
 | D | CHAUN Original | -1.83 | [-16.65, +14.40] | 1.0000 |
 | ABCD | CHAUN ABC | -8.81 | [-23.15, +6.07] | 0.7121 |
-| CD | Original CausalPFN | +53.02 | [+24.36, +82.95] | 0.0016 |
+| CD | Archived original CausalPFN | +53.02 | [+24.36, +82.95] | 0.0016 |
 
-## Configuration scores
+## Seed-matched CausalPFN replication
 
-Each reach uses the same customer ranking within a fit. Values are incremental buyers per 1,000 SMS, averaged over seeds. The SD measures variation between the five fitted policies.
+**33 of 80** seed-matched CausalPFN fits are available. **0 of 16** configurations have all 5 seed pairs. Each pair uses the same seed, inputs and evaluation customers.
 
-| Configuration | Validation at 10% | 10% | 20% | 30% | 50% | SD at 10% | Qini | AUUC | Fit min¹ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+## Shared Direct LLM benchmark
+
+Frozen Qwen3 8B supplies one customer ranking shared across hosts. Component C supplies a separate LoRA-trained uplift feature to the host model.
+
+| Policy | 10% reach | 20% reach | 30% reach | 50% reach |
+| --- | --- | --- | --- | --- |
+| Direct LLM | 48.72 | 36.39 | 37.61 | 35.34 |
+
+## CHAUN configuration scores
+
+| Configuration | Validation at 10% | 10% | 20% | 30% | 50% | Seed SD at 10% | Qini | AUUC | Fit minutes (sum) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Original | 119.19 | 83.86 | 67.48 | 54.24 | 43.26 | 8.72 | 0.01003 | 0.01551 | 5.0 |
 | A | 104.92 | 80.06 | 63.28 | 54.04 | 43.10 | 7.37 | 0.00896 | 0.01365 | 4.4 |
 | B | 114.25 | 83.51 | 69.04 | 51.50 | 43.99 | 20.40 | 0.00996 | 0.01547 | 5.8 |
@@ -36,30 +58,14 @@ Each reach uses the same customer ranking within a fit. Values are incremental b
 | D_random | 119.21 | 83.17 | 69.49 | 56.76 | 42.87 | 5.50 | 0.01097 | 0.01693 | 5.7 |
 | D_shuffled | 114.68 | 94.86 | 68.04 | 55.83 | 44.32 | 10.88 | 0.01128 | 0.01740 | 3.2 |
 
-¹ Summed elapsed fit times across the five seeds for each configuration, including checkpoint replay. Concurrent fits overlap in wall time.
+## Historical PTONet comparison
 
-## Comparison with the original ABCD report
-
-| Policy | Training seeds | Checkpoint or policy selection | Evaluation at 10% |
-|---|---:|---|---:|
-| CHAUN CD | 5 | Validation at 10% | 100.03 |
-| Archived PTONet A | 3 | Validation at 30% | 96.48 |
-| Archived original CausalPFN | 1 | Fixed seed 82718 | 47.01 |
+Archived PTONet A, selected at 30% validation reach, averaged 96.48 incremental buyers per 1,000 SMS at 10% evaluation reach across 3 seeds.
 
 ## Methods
 
-All 90 fits used the original X5 split (140,027 training, 20,004 validation, 40,008 evaluation) and frozen ABCD inputs. A is the purchase-history encoder, B the TabPFN uplift estimate, C the Qwen3 8B uplift estimate, and D the four fixed formulas. The two controls use random formulas or shuffled D features. The local CHAUN implementation uses nominal IPS. The five seeds were 82718, 20261123, 20261124, 20261125, 20261126.
+The 90 CHAUN fits used 140,027 training, 20,004 validation and 40,008 evaluation customers. Checkpoints maximized validation incremental buyers per 1,000 SMS at 10% reach. Configuration selection averaged validation policy values across seeds and excluded the formula controls. The published intervals condition on the fitted policies and use 5,000 common treatment-stratified customer resamples. The evaluation cohort was examined previously. Fit times include checkpoint replay. Checkpoint ties favor the earliest epoch. Predictions were locked before scoring. The secondary reaches are 20% and 30%. The 50% reach is exploratory. The planned contrasts use two-sided centered bootstrap p-values with the plus-one correction and Holm adjustment.
 
-Checkpoints maximized validation value at 10% with ties going to the earliest epoch. Configuration selection used mean validation value across seeds and excluded the two controls. Predictions were locked before scoring. The 20% and 30% reaches are secondary, and 50% is exploratory. All results use a previously examined evaluation cohort.
+A adds purchase history, B the TabPFN uplift estimate, C the Qwen uplift estimate, and D four fixed formulas. The model uses nominal IPS. Training seeds were 82718, 20261123, 20261124, 20261125, 20261126.
 
-Intervals use 5,000 common treatment-stratified customer bootstrap samples, conditional on the fitted policies. The four primary contrasts use two-sided centered bootstrap p-values with the plus-one correction and Holm adjustment. Seed variability is reported separately.
-
-[Full grid and paired gains](decision-table.csv) · [Seed scores and arm counts](seed-policies.csv) · [Primary comparisons](comparisons.csv) · [Original ABCD report](../REPORT.md)
-
-## Reproducing the run
-
-Run the command below from the causal-uplift-engine project with the archived X5 inputs. The runner verifies completed fits on resume and saves new checkpoints under `outputs/retailhero_chaun/models`. Append `--pilot` for Original at seed 82718.
-
-```powershell
-../hillstrom-causalpfn/.venv-paper/Scripts/python.exe -B -u experiments/retailhero_abcd/chaun.py
-```
+[Decision table](decision-table.csv) · [Seed scores](seed-policies.csv) · [Seed-matched differences](explicit-seed-host-comparisons.csv) · [Archived ABCD report](../REPORT.md) · [Experiment and reproduction instructions](../../../experiments/retailhero_abcd/README.md#five-seed-chaun-experiment)

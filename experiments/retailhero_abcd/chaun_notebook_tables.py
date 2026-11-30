@@ -1,14 +1,18 @@
 """Refresh aggregate inputs for the CHAUN/CausalPFN notebook on the prepared X5 project."""
 
+import argparse
 from itertools import combinations
+from pathlib import Path
 
 import chaun_metrics as original
 import numpy as np
 import pandas as pd
 import run as x5
-from chaun import BASE, CONFIGS, CPU_SEEDS, OUT, REACHES, REPORT
+from chaun_config import ARCHIVED_SEED, CONFIGS, CORE, PRIMARY_REACH, REACHES, SECONDARY_REACHES, SEEDS
 from numba import config as numba_config
 from numba import set_num_threads
+
+REPORT = x5.REPORT / "chaun"
 
 
 def paired_seed_scores(causal_scores, chaun_scores):
@@ -23,6 +27,15 @@ def paired_seed_scores(causal_scores, chaun_scores):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--study-root", type=Path, default=x5.ROOT, help="Checkout containing the prepared outputs"
+    )
+    outputs = parser.parse_args().study_root.resolve() / "outputs"
+    base = outputs / "retailhero_abcd/full"
+    out = outputs / "retailhero_chaun"
+    x5.PREPARED = outputs / "retailhero_removal/prepared.npz"
+    x5.ROSTER = outputs / "retailhero_followup_v2/roster.npz"
     target = REPORT / "notebook-tables"
     target.mkdir(exist_ok=True)
 
@@ -31,19 +44,19 @@ def main():
         frame.to_csv(temp, index=False)
         temp.replace(destination / name)
 
-    design = x5.read(OUT / "design.json")
+    design = x5.read(out / "design.json")
     cr, pr = x5.read(REPORT / "results.json"), x5.read(x5.REPORT / "results.json")
     for name, digest in cr["files"].items():
         x5.checked(REPORT / name, digest)
-    x5.checked(OUT / "bootstrap_results.npz", cr["bootstrap_sha256"])
-    x5.checked(OUT / "policies_locked.json", cr["lock_sha256"])
-    x5.checked(BASE / "policies_locked.json", pr["lock_sha256"])
-    lock = x5.read(OUT / "policies_locked.json")["identity"]
+    x5.checked(out / "bootstrap_results.npz", cr["bootstrap_sha256"])
+    x5.checked(out / "policies_locked.json", cr["lock_sha256"])
+    x5.checked(base / "policies_locked.json", pr["lock_sha256"])
+    lock = x5.read(out / "policies_locked.json")["identity"]
     assert cr["labels_sha256"] == pr["labels_sha256"] and cr["bootstrap_seed"] == pr["bootstrap_seed"]
     data = x5.cohort("full")
     ids = data["test"]["id"]
-    assert lock["ids"] == x5.id_hash(ids) == x5.read(BASE / "policies_locked.json")["evaluation_ids"]
-    with np.load(OUT / "bootstrap_results.npz") as a, np.load(BASE / "bootstrap_results.npz") as b:
+    assert lock["ids"] == x5.id_hash(ids) == x5.read(base / "policies_locked.json")["evaluation_ids"]
+    with np.load(out / "bootstrap_results.npz") as a, np.load(base / "bootstrap_results.npz") as b:
         np.testing.assert_array_equal(a["causalpfn_Original"], b["causalpfn_Original"])
         draws = {
             **{f"chaun_{c}": a[c] for c in CONFIGS},
@@ -61,7 +74,6 @@ def main():
         f"{host}_{c}": rows.set_index("reach").loc[list(REACHES), "challenger_value"].to_numpy()
         for (host, c), rows in table.groupby(["host", "config"])
     }
-    core = x5.DESIGN["core_configurations"]
     head_to_head = []
     for c in CONFIGS:
         left, right = f"chaun_{c}", f"causalpfn_{c}"
@@ -80,14 +92,14 @@ def main():
                 )
             )
     head_to_head = pd.DataFrame(head_to_head)
-    family = head_to_head.config.isin(core) & head_to_head.reach.eq(0.10)
+    family = head_to_head.config.isin(CORE) & head_to_head.reach.eq(PRIMARY_REACH)
     head_to_head.loc[family, "holm16_at_10"] = original.holm(head_to_head.loc[family, "p"])
     publish(head_to_head, "host-comparisons.csv", REPORT)
 
     effects = []
     for block in "ABCD":
         pairs = [
-            (c, "".join(sorted(set("" if c == "Original" else c) | {block}))) for c in core if block not in c
+            (c, "".join(sorted(set("" if c == "Original" else c) | {block}))) for c in CORE if block not in c
         ]
         assert len(pairs) == 8
         marginal, samples = {}, {}
@@ -112,7 +124,7 @@ def main():
             gain, boot = point[key] - point[baseline], draws[key] - draws[baseline]
             old_ci = table.query("host==@host and config==@c").sort_values("reach")[["low_95", "high_95"]]
             np.testing.assert_allclose(np.quantile(boot, [0.025, 0.975], axis=0).T, old_ci, atol=1e-9)
-            for i, j in combinations(range(4), 2):
+            for i, j in combinations(range(len(REACHES)), 2):
                 low, high = np.quantile(boot[:, j] - boot[:, i], [0.025, 0.975])
                 changes.append(
                     dict(
@@ -154,7 +166,7 @@ def main():
         saved = comparisons[
             (comparisons.challenger == "chaun_" + row["challenger"])
             & (comparisons.reference == right)
-            & (comparisons.reach == 0.1)
+            & (comparisons.reach == PRIMARY_REACH)
         ]
         np.testing.assert_allclose(
             saved[["gain", "low_95", "high_95"]].iloc[0], [row[k] for k in ("gain", "low_95", "high_95")]
@@ -163,11 +175,11 @@ def main():
     publish(comparisons, "contrasts.csv")
     val = data["validation"]
     validation = []
-    scatter_reaches = (0.10, 0.20, 0.30)
+    scatter_reaches = (PRIMARY_REACH, *SECONDARY_REACHES)
     for c in CONFIGS:
         for host, seeds, models in (
-            ("causalpfn", [82718], BASE / "models"),
-            ("chaun", CPU_SEEDS, OUT / "models"),
+            ("causalpfn", [ARCHIVED_SEED], base / "models"),
+            ("chaun", SEEDS, out / "models"),
         ):
             seed_scores = []
             for seed in seeds:
@@ -181,14 +193,21 @@ def main():
                     scores = z["validation"]
                 values = [x5.policy_value(scores, val["id"], val["t"], val["y"], r) for r in scatter_reaches]
                 np.testing.assert_allclose(
-                    values[0 if host == "chaun" else 2], record["validation_value"], rtol=0, atol=1e-9
+                    values[
+                        scatter_reaches.index(
+                            PRIMARY_REACH if host == "chaun" else x5.DESIGN["primary_reach"]
+                        )
+                    ],
+                    record["validation_value"],
+                    rtol=0,
+                    atol=1e-9,
                 )
                 seed_scores.append(values)
             for r, mean in zip(scatter_reaches, np.mean(seed_scores, axis=0), strict=True):
                 validation.append(dict(host=host, config=c, reach=r, validation_score=mean))
     validation = pd.DataFrame(validation)
     for r in scatter_reaches:
-        filename = "validation.csv" if r == 0.10 else f"validation-{round(100 * r)}pct.csv"
+        filename = "validation.csv" if r == PRIMARY_REACH else f"validation-{round(100 * r)}pct.csv"
         publish(validation.loc[validation.reach.eq(r)], filename)
 
     labels = x5.PREPARED.with_name("test_labels.npz")
@@ -196,7 +215,7 @@ def main():
     with np.load(labels) as z:
         np.testing.assert_array_equal(z["client_id"], ids)
         t, y = z["t"].astype(np.int32), z["y"].astype(np.int32)
-    direct = OUT.parent / "retailhero_direct_llm/full"
+    direct = outputs / "retailhero_direct_llm/full"
     ev = x5.read(direct / "evaluation/evaluation.json")
     assert ev["bootstrap_seed"] == cr["bootstrap_seed"] and ev["reference_lock_sha256"] == pr["lock_sha256"]
     assert ev["roster_sha256"] == lock["ids"] and ev["labels_sha256"] == cr["labels_sha256"]
@@ -239,7 +258,7 @@ def main():
                     reach=r,
                     customers=len(ids),
                     selected=round(r * len(ids)),
-                    seeds=5,
+                    seeds=len(SEEDS),
                     value=point[key][j],
                     low_95=lo,
                     high_95=hi,
@@ -261,9 +280,9 @@ def main():
     publish(pd.concat([diffs, pd.DataFrame(extra_diffs)], ignore_index=True), "direct-contrasts.csv")
 
     matched = []
-    for c in x5.DESIGN["core_configurations"]:
-        for s in CPU_SEEDS:
-            folder = OUT.parent / "retailhero_matched_seeds/full/models" / f"causalpfn_{s}_{c}"
+    for c in CORE:
+        for s in SEEDS:
+            folder = outputs / "retailhero_matched_seeds/full/models" / f"causalpfn_{s}_{c}"
             if not (folder / "complete.json").is_file():
                 continue
             rec = x5.read(folder / "complete.json")
@@ -289,8 +308,11 @@ def main():
                     )
     matched = pd.DataFrame(matched, columns=["host", "config", "seed", "reach", "value"])
     publish(matched, "explicit-seeds.csv")
-    publish(paired_seed_scores(matched, pd.read_csv(REPORT / "seed-policies.csv")),
-            "explicit-seed-host-comparisons.csv", REPORT)
+    publish(
+        paired_seed_scores(matched, pd.read_csv(REPORT / "seed-policies.csv")),
+        "explicit-seed-host-comparisons.csv",
+        REPORT,
+    )
 
 
 if __name__ == "__main__":

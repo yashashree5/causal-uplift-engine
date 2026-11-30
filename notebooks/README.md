@@ -1,6 +1,6 @@
 # RetailHero ABCD results notebook
 
-The [CHAUN versus CausalPFN notebook](retailhero_chaun_vs_causalpfn.ipynb) and [HTML report](retailhero_chaun_vs_causalpfn.html) compare five-seed CHAUN policies with CausalPFN and show the available explicit-seed comparisons.
+The [CHAUN versus CausalPFN notebook](retailhero_chaun_vs_causalpfn.ipynb) and [HTML report](retailhero_chaun_vs_causalpfn.html) compare five-seed CHAUN policies with CausalPFN and show the available seed-matched comparisons. Run `python experiments/retailhero_abcd/chaun_report.py` from the repository root to regenerate both alongside the Markdown report from the same published tables.
 
 Open [the executed notebook](retailhero_abcd_analysis.ipynb) to compare CausalPFN and PTONet across all 16 core configurations and the 10%, 20%, 30% and 50% SMS budgets. The saved figures and tables can be viewed directly on GitHub.
 

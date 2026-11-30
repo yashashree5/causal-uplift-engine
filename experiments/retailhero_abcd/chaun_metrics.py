@@ -3,10 +3,8 @@
 import csv
 
 import numpy as np
+from chaun_config import REPS
 from numba import njit, prange
-
-REPS = 5000
-BOOTSTRAP_SEED = 20261123
 
 
 def csv_file(path, records):

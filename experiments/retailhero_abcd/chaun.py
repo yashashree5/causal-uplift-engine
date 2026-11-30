@@ -10,12 +10,19 @@ import run as x5  # Set numerical-library thread limits before loading NumPy and
 # isort: split
 import numpy as np
 import torch
+from chaun_config import (
+    CONFIGS,
+    PRIMARY_REACH,
+    REACHES,
+    REPS,
+    SEEDS,
+    SELECTION_METRIC,
+    selection_value,
+    validation_order,
+)
 from chaun_model import CHAUNPaper
 from filelock import FileLock
 
-CPU_SEEDS = (82718, 20261123, 20261124, 20261125, 20261126)
-CONFIGS = (*x5.DESIGN["core_configurations"], *x5.DESIGN["formula_controls"])
-REACHES = (0.10, 0.20, 0.30, 0.50)
 OUT = x5.ROOT / "outputs/retailhero_chaun"
 REPORT = x5.REPORT / "chaun"
 SOURCE = x5.HERE / "chaun_model.py"
@@ -37,16 +44,18 @@ def preflight():
         SOURCE,
         x5.HERE / "run.py",
         x5.HERE / "configurations.py",
+        x5.HERE / "chaun_config.py",
         x5.HERE / "design.json",
         x5.ROOT / x5.DESIGN["formula_source"],
     ]
     baseline_lock = BASE / "policies_locked.json"
     x5.checked(baseline_lock, x5.read(x5.REPORT / "results.json")["lock_sha256"])
     registration = dict(
-        seeds=list(CPU_SEEDS),
+        seeds=list(SEEDS),
         configurations=list(CONFIGS),
         reaches=list(REACHES),
-        selection_reach=0.10,
+        selection_reach=PRIMARY_REACH,
+        selection_metric=SELECTION_METRIC,
         width=64,
         optimizer="Adam",
         lr=0.001,
@@ -66,7 +75,7 @@ def preflight():
             ["ABCD", "ABC"],
             ["validation_selected", "causalpfn_Original"],
         ],
-        bootstrap_replicates=5000,
+        bootstrap_replicates=REPS,
     )
     path = OUT / "design.json"
     if path.exists() and x5.read(path) != registration:
@@ -139,7 +148,7 @@ def fit(config, seed, bank, x, center, spread, data):
             loss.backward()
             optimizer.step()
         scores = predict(model, x["validation"])
-        value = x5.policy_value(scores, valid["id"], valid["t"], valid["y"], 0.10)
+        value = selection_value(scores, valid)
         trace.append(value)
         if value > best_value:
             best_value, best_epoch = value, epoch
@@ -158,7 +167,7 @@ def fit(config, seed, bank, x, center, spread, data):
     for p in parts:
         np.testing.assert_array_equal(scores[p], predict(replay, replay_x[p]))
         x5.rank_policy(scores[p], data[p]["id"])
-    assert x5.policy_value(scores["validation"], valid["id"], valid["t"], valid["y"], 0.10) == best_value
+    assert selection_value(scores["validation"], valid) == best_value
     x5.save(folder / "predictions.npz", **scores, **{"id_" + p: data[p]["id"] for p in parts})
     elapsed = perf_counter() - start
     x5.write(
@@ -194,26 +203,21 @@ def lock(data):
     records, matrices, manifests = {}, {}, {}
     for config in CONFIGS:
         rows, predictions = [], []
-        for seed in CPU_SEEDS:
+        for seed in SEEDS:
             record = verified_record(config, seed)
             folder = cell(config, seed)
             manifests[folder.name] = x5.sha(folder / "complete.json")
             with np.load(folder / "predictions.npz", allow_pickle=False) as archive:
                 np.testing.assert_array_equal(archive["id_test"], ids)
                 np.testing.assert_array_equal(archive["id_validation"], valid["id"])
-                value = x5.policy_value(archive["validation"], valid["id"], valid["t"], valid["y"], 0.10)
+                value = selection_value(archive["validation"], valid)
                 assert value == record["validation_value"]
                 x5.rank_policy(archive["test"], ids)
                 predictions.append(archive["test"])
             rows.append(record)
         records[config], matrices[config] = rows, np.stack(predictions)
-    order = sorted(
-        x5.DESIGN["core_configurations"],
-        key=lambda c: (
-            -np.mean([r["validation_value"] for r in records[c]]),
-            0 if c == "Original" else len(c),
-            CONFIGS.index(c),
-        ),
+    order = validation_order(
+        {c: np.mean([r["validation_value"] for r in rows]) for c, rows in records.items()}
     )
     baseline = BASE / "locked_predictions.npz"
     x5.checked(baseline, x5.read(BASE / "policies_locked.json")["predictions_sha256"])
@@ -248,11 +252,11 @@ def main():
     OUT.mkdir(exist_ok=True)
     with FileLock(OUT / "study.lock", timeout=0):
         data = preflight()
-        fit_config(("Original", CPU_SEEDS[:1]))
+        fit_config(("Original", SEEDS[:1]))
         if args.pilot:
             return
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            list(pool.map(fit_config, [(config, CPU_SEEDS) for config in CONFIGS]))
+            list(pool.map(fit_config, [(config, SEEDS) for config in CONFIGS]))
         records = lock(data)
         from chaun_evaluate import evaluate
 

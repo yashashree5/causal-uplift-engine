@@ -63,7 +63,6 @@
   "bootstrap_seed": 20261123,
   "bootstrap_sha256": "4a8ceb9d8628fe14658e933b42019629cf56310a84ec27eb5a78cf7a50eb7d89",
   "files": {
-    "REPORT.md": "86697c278726ebc83255bb37bc812cb57fc3372ff6b328eb7453cdc0c9d76636",
     "decision-table.csv": "6ecff11101422c9b4bc1667f56110ed677958c375879311ceee7aab351460c87",
     "comparisons.csv": "231de945d8b2f99e6a31135ef7c94b890541993f9c38b629f3f50b0e178f27cf",
     "seed-policies.csv": "48915217d8a153fd5ee260dc3099cd3e35b691dfc166d197418bbcf5d6de97fb"

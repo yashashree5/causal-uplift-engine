@@ -65,8 +65,10 @@ The [executed comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn
 ```console
 python experiments/retailhero_abcd/chaun.py --pilot
 python experiments/retailhero_abcd/chaun.py
-python experiments/retailhero_abcd/chaun_notebook_tables.py
+python experiments/retailhero_abcd/chaun_report.py --study-root .
 ```
+
+With the analysis dependencies installed, the last command refreshes the aggregate tables, Markdown report, executed notebook and HTML export. Set `--study-root` to the checkout holding the prepared outputs and frozen Direct LLM predictions. Omit the flag to render from the committed tables alone.
 
 The pilot runs Original with seed 82718. The full command verifies completed cells before resuming. Results from the archived run retain their original code and roster identities. A fresh fit with this checkout uses its own registration.
 
