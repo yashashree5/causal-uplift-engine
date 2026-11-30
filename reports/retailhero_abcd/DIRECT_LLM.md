@@ -4,19 +4,19 @@ Can a frozen Qwen3 8B rank customers for a promotional SMS by answering one ques
 
 ## Results on 40,008 customers
 
-At 30% reach, direct Qwen’s top 12,002 customers yielded **37.61 incremental buyers per 1,000 SMS** (95% interval 19.92 to 55.63). Random targeting yielded **33.24**. The estimated advantage from using Qwen to choose customers was **4.37** (paired 95% interval −10.42 to +19.32). Both ABCD models scored higher at every budget. These results support keeping the direct prompt as a standalone benchmark.
+At 30% reach, direct Qwen’s top 12,002 customers yielded **37.61 incremental buyers per 1,000 SMS** (95% interval 19.92 to 55.63). Random targeting yielded **33.24**. The estimated advantage from using Qwen to choose customers was **4.37** (paired 95% interval −10.42 to +19.32). Both four-component models scored higher at every budget. These results support keeping the direct prompt as a standalone benchmark.
 
 | Targeting policy | Top 10% | Top 20% | Top 30% | Top 50% |
 |---|---:|---:|---:|---:|
 | **Direct Qwen3 8B, frozen** | **48.72** | **36.39** | **37.61** | **35.34** |
-| Qwen3 8B, two forecasts with LoRA (standalone C) | 50.52 | 37.86 | 34.14 | 36.74 |
-| PTONet Original | 69.99 | 50.00 | 46.96 | 45.47 |
-| PTONet ABCD | 81.92 | 69.13 | 55.16 | 45.97 |
-| CausalPFN Original | 47.01 | 45.74 | 50.61 | 37.28 |
-| CausalPFN ABCD | 85.41 | 55.05 | 51.02 | 44.96 |
+| Qwen3 8B, two forecasts with LoRA (standalone LLM uplift) | 50.52 | 37.86 | 34.14 | 36.74 |
+| PTONet baseline | 69.99 | 50.00 | 46.96 | 45.47 |
+| PTONet with all four components | 81.92 | 69.13 | 55.16 | 45.97 |
+| CausalPFN baseline | 47.01 | 45.74 | 50.61 | 37.28 |
+| CausalPFN with all four components | 85.41 | 55.05 | 51.02 | 44.96 |
 | Random targeting | 33.24 | 33.24 | 33.24 | 33.24 |
 
-Scores are incremental buyers per 1,000 SMS sent. At 10% reach, Qwen had its largest estimated advantage over random, +15.48 (−13.88 to +45.28). Each of its four paired intervals against random includes zero. At 20% reach PTONet ABCD exceeded Qwen by 32.74 (+8.14 to +56.15), an exploratory pointwise comparison. Qwen’s normalized Qini was 0.00499 and its normalized AUUC was 0.00789. [Scores and intervals](direct-llm-scores.csv) · [Paired differences at every budget](direct-llm-contrasts.csv) · [Counts and purchases by arm and seed](direct-llm-seed-policies.csv)
+Scores are incremental buyers per 1,000 SMS sent. At 10% reach, Qwen had its largest estimated advantage over random, +15.48 (−13.88 to +45.28). Each of its four paired intervals against random includes zero. At 20% reach PTONet with all four components exceeded Qwen by 32.74 (+8.14 to +56.15), an exploratory pointwise comparison. Qwen’s normalized Qini was 0.00499 and its normalized AUUC was 0.00789. [Scores and intervals](direct-llm-scores.csv) · [Paired differences at every budget](direct-llm-contrasts.csv) · [Counts and purchases by arm and seed](direct-llm-seed-policies.csv)
 
 ![Chart of six direct-Qwen differences at 30% reach. Each paired 95% interval crosses zero.](figures/direct_llm_paired_gains_30pct.png)
 

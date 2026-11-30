@@ -4,140 +4,184 @@ Both hosts used 140,027 training customers, 20,004 validation customers, and 40,
 
 None of the seven registered comparisons supported a gain at 30% reach.
 
-The run used **8.991 GPU-hours of the 12-hour budget**, including probes and retries. The measured forecast with headroom was 9.74 GPU-hours. Validation selected **PTONet A**. Evaluation outcomes were opened after prediction and selection hashes were locked.
+The run used **8.991 GPU-hours of the 12-hour budget**, including probes and retries. The measured forecast with headroom was 9.74 GPU-hours. Validation selected **PTONet with the history encoder**. Evaluation outcomes were opened after prediction and selection hashes were locked.
 
-## Registered decisions
+## What each component contributes at each SMS budget
 
-| Challenger | Reference | Challenger value | Reference value | Gain | Paired 95% interval | Holm p | Decision |
-|---|---|---:|---:|---:|---|---:|---|
-| causalpfn_ABCD | causalpfn_Original | 51.02 | 50.61 | +0.41 | [-19.08, +18.07] | 1.0000 | Estimated gain of 0.41, with no adjusted statistical support. |
-| causalpfn_D | causalpfn_Original | 56.39 | 50.61 | +5.79 | [-10.89, +21.05] | 1.0000 | Estimated gain of 5.79, with no adjusted statistical support. |
-| causalpfn_ABCD | causalpfn_ABC | 51.02 | 56.17 | -5.15 | [-21.57, +11.01] | 1.0000 | Estimated decline of 5.15, with no adjusted statistical support. |
-| ptonet_ABCD | ptonet_Original | 55.16 | 46.96 | +8.19 | [-2.06, +18.62] | 0.8594 | Estimated gain of 8.19, with no adjusted statistical support. |
-| ptonet_D | ptonet_Original | 47.91 | 46.96 | +0.95 | [-8.12, +9.71] | 1.0000 | Estimated gain of 0.95, with no adjusted statistical support. |
-| ptonet_ABCD | ptonet_ABC | 55.16 | 55.82 | -0.66 | [-10.85, +9.76] | 1.0000 | Estimated decline of 0.66, with no adjusted statistical support. |
-| ptonet_A | causalpfn_Original | 52.56 | 50.61 | +1.95 | [-14.18, +16.90] | 1.0000 | Estimated gain of 1.95, with no adjusted statistical support. |
+At 10% reach, adding the history encoder to PTONet gained **16.7 buyers per 1,000 SMS** on average (paired 95% interval **+4.0 to +28.7**). Its average gain was +2.4 at 30% reach. Each entry below compares eight pairs of configurations that differ only in the named component. Gains are measured in incremental buyers per 1,000 SMS above the matched configuration without that component.
 
-## Removing one feature block from ABCD
+| Model | Added component | 10% reach | 20% reach | 30% reach | 50% reach |
+|---|---|---:|---:|---:|---:|
+| CausalPFN | History encoder | +13.9 | +3.6 | +1.0 | -1.9 |
+| CausalPFN | TabPFN uplift | -0.2 | +1.2 | -2.6 | -0.9 |
+| CausalPFN | LLM uplift | -6.6 | -7.4 | +0.6 | +3.3 |
+| CausalPFN | Fixed formulas | +8.1 | +2.7 | -0.2 | -0.5 |
+| PTONet | History encoder | +16.7 | +9.7 | +2.4 | +0.6 |
+| PTONet | TabPFN uplift | -5.7 | -0.1 | +2.4 | +2.0 |
+| PTONet | LLM uplift | +1.2 | +1.4 | +2.3 | -0.5 |
+| PTONet | Fixed formulas | +0.6 | +4.5 | +0.7 | +0.2 |
 
-| Host | Removed component | ABCD value | Reduced value | ABCD gain | Paired 95% interval |
-|---|---|---:|---:|---:|---|
-| causalpfn | A | 51.02 | 53.27 | -2.25 | [-21.30, +15.42] |
-| causalpfn | B | 51.02 | 49.37 | +1.66 | [-14.73, +16.57] |
-| causalpfn | C | 51.02 | 52.55 | -1.52 | [-16.41, +13.64] |
-| causalpfn | D | 51.02 | 56.17 | -5.15 | [-21.57, +11.01] |
-| ptonet | A | 55.16 | 58.65 | -3.49 | [-14.18, +7.40] |
-| ptonet | B | 55.16 | 53.04 | +2.12 | [-8.15, +12.02] |
-| ptonet | C | 55.16 | 52.38 | +2.78 | [-5.81, +11.83] |
-| ptonet | D | 55.16 | 55.82 | -0.66 | [-10.85, +9.76] |
+[Paired intervals for all 32 component estimates](factorial-effects.csv)
 
-The A, B and C removal contrasts are exploratory. Each contrast concerns the complete feature block and its inputs.
+## Estimated extra buyers per 1,000 SMS
 
-## Average effect of adding each component
+Each cell estimates how many additional customers bought because they received an SMS, per 1,000 messages sent to that model’s top-ranked customers. For example, 111.7 means about 112 extra buyers per 1,000 SMS. The standalone direct LLM has the same score in both panels. The next heatmap shows how much each score improves on its model’s baseline.
 
-| Host | Component | Matched configuration pairs | Mean gain at 30% | Paired 95% interval |
-|---|---|---:|---:|---|
-| causalpfn | A | 8 | +0.98 | [-10.01, +11.25] |
-| causalpfn | B | 8 | -2.64 | [-8.84, +2.98] |
-| causalpfn | C | 8 | +0.60 | [-5.42, +6.83] |
-| causalpfn | D | 8 | -0.18 | [-6.25, +6.08] |
-| ptonet | A | 8 | +2.45 | [-5.75, +10.34] |
-| ptonet | B | 8 | +2.43 | [-1.17, +5.83] |
-| ptonet | C | 8 | +2.30 | [-1.01, +6.19] |
-| ptonet | D | 8 | +0.70 | [-2.34, +3.91] |
+![Estimated extra buyers by configuration and SMS reach](figures/configuration_scores.png)
 
-These exploratory estimates average matched configuration gains across backgrounds with the other components held fixed.
+## Which configurations gain as reach changes?
 
-## Full grid and formula controls
+Each heatmap compares every configuration with its own model’s baseline at the same reach. The bottom row shows the standalone direct LLM (frozen Qwen3 8B) relative to each panel’s baseline. The two panels share a zero-centered color scale. Outlines mark the highest observed core configuration for each model and budget.
 
-| Host | Configuration | 10% value | 20% value | 30% value | 50% value | 30% gain vs Original | Paired 95% interval | 30% seed SD | Host GPU-hours |
-|---|---|---:|---:|---:|---:|---:|---|---:|---:|
-| causalpfn | Original | 47.01 | 45.74 | 50.61 | 37.28 | +0.00 | [+0.00, +0.00] | — | 0.0540 |
-| causalpfn | A | 111.72 | 69.02 | 55.41 | 45.48 | +4.80 | [-14.22, +21.78] | — | 0.0864 |
-| causalpfn | B | 68.71 | 59.03 | 45.25 | 39.23 | -5.36 | [-22.90, +9.30] | — | 0.0504 |
-| causalpfn | C | 66.38 | 54.03 | 60.10 | 54.44 | +9.49 | [-7.55, +25.42] | — | 0.0551 |
-| causalpfn | D | 92.83 | 69.61 | 56.39 | 46.33 | +5.79 | [-10.89, +21.05] | — | 0.0512 |
-| causalpfn | AB | 82.47 | 63.60 | 54.83 | 46.76 | +4.22 | [-14.57, +22.21] | — | 0.0838 |
-| causalpfn | AC | 80.80 | 61.04 | 57.59 | 48.40 | +6.99 | [-11.40, +24.36] | — | 0.0870 |
-| causalpfn | AD | 83.72 | 67.79 | 58.06 | 43.89 | +7.46 | [-11.54, +25.11] | — | 0.0854 |
-| causalpfn | BC | 79.36 | 58.02 | 51.85 | 48.85 | +1.24 | [-15.68, +17.51] | — | 0.0529 |
-| causalpfn | BD | 92.16 | 69.37 | 55.58 | 46.53 | +4.97 | [-11.60, +21.39] | — | 0.0520 |
-| causalpfn | CD | 67.71 | 49.99 | 54.12 | 47.83 | +3.52 | [-13.25, +19.95] | — | 0.0543 |
-| causalpfn | ABC | 72.01 | 56.75 | 56.17 | 41.72 | +5.56 | [-13.21, +22.86] | — | 0.0858 |
-| causalpfn | ABD | 88.74 | 63.20 | 52.55 | 41.20 | +1.94 | [-17.71, +19.35] | — | 0.0864 |
-| causalpfn | ACD | 91.35 | 55.89 | 49.37 | 39.91 | -1.24 | [-20.76, +16.59] | — | 0.0884 |
-| causalpfn | BCD | 71.21 | 57.76 | 53.27 | 47.41 | +2.66 | [-14.30, +19.69] | — | 0.0551 |
-| causalpfn | ABCD | 85.41 | 55.05 | 51.02 | 44.96 | +0.41 | [-19.08, +18.07] | — | 0.0888 |
-| causalpfn | D_random | 83.43 | 68.55 | 55.34 | 48.24 | +4.73 | [-11.09, +19.59] | — | 0.0512 |
-| causalpfn | D_shuffled | 54.90 | 48.18 | 46.04 | 46.64 | -4.57 | [-21.16, +10.76] | — | 0.0527 |
-| ptonet | Original | 69.99 | 50.00 | 46.96 | 45.47 | +0.00 | [+0.00, +0.00] | 7.92 | 0.0000 |
-| ptonet | A | 96.48 | 70.84 | 52.56 | 43.12 | +5.60 | [-5.78, +16.55] | 10.98 | 0.0000 |
-| ptonet | B | 56.03 | 48.59 | 48.52 | 41.99 | +1.55 | [-7.69, +10.90] | 11.62 | 0.0000 |
-| ptonet | C | 77.50 | 64.07 | 55.82 | 42.35 | +8.85 | [-1.09, +19.53] | 1.84 | 0.0000 |
-| ptonet | D | 81.01 | 59.65 | 47.91 | 39.60 | +0.95 | [-8.12, +9.71] | 6.54 | 0.0000 |
-| ptonet | AB | 82.47 | 63.93 | 55.36 | 41.98 | +8.39 | [-3.40, +19.71] | 9.21 | 0.0000 |
-| ptonet | AC | 84.33 | 60.98 | 47.17 | 39.04 | +0.20 | [-10.18, +11.21] | 7.53 | 0.0000 |
-| ptonet | AD | 86.44 | 69.63 | 53.54 | 46.59 | +6.58 | [-4.06, +16.81] | 3.49 | 0.0000 |
-| ptonet | BC | 71.55 | 58.36 | 50.24 | 40.49 | +3.28 | [-5.42, +12.50] | 5.28 | 0.0000 |
-| ptonet | BD | 75.12 | 62.48 | 48.82 | 41.70 | +1.85 | [-7.47, +11.27] | 5.06 | 0.0000 |
-| ptonet | CD | 75.27 | 56.79 | 48.52 | 36.89 | +1.56 | [-7.21, +11.30] | 5.17 | 0.0000 |
-| ptonet | ABC | 97.41 | 66.02 | 55.82 | 44.95 | +8.85 | [-1.57, +20.22] | 6.84 | 0.0000 |
-| ptonet | ABD | 85.89 | 69.94 | 52.38 | 41.92 | +5.41 | [-5.82, +16.20] | 10.69 | 0.0000 |
-| ptonet | ACD | 89.80 | 69.11 | 53.04 | 39.19 | +6.07 | [-6.05, +18.79] | 10.63 | 0.0000 |
-| ptonet | BCD | 64.99 | 62.14 | 58.65 | 49.34 | +11.69 | [+2.07, +21.31] | 2.33 | 0.0000 |
-| ptonet | ABCD | 81.92 | 69.13 | 55.16 | 45.97 | +8.19 | [-2.06, +18.62] | 10.77 | 0.0000 |
-| ptonet | D_random | 85.62 | 64.14 | 52.67 | 43.42 | +5.70 | [-4.72, +16.80] | 3.61 | 0.0000 |
-| ptonet | D_shuffled | 94.38 | 72.75 | 57.06 | 43.34 | +10.10 | [-0.04, +20.55] | 6.43 | 0.0000 |
+![Configuration gains for both models at four SMS budgets](figures/budget_gains.png)
 
-PTONet ranks and scores each seed policy individually and averages the resulting policy values. The seed-level file includes SMS and control customer counts, buyers, normalized Qini and normalized AUUC. Bootstrap replicates draw customers with replacement within treatment arm and rank each resample with customer-ID tie breaking. All policies use the same 5,000 draws.
+For each configuration, subtract its baseline gain at the narrower reach from its baseline gain at the wider reach. Compute that change within each of the same 5,000 customer bootstrap draws. A negative number means the wider budget reduced the advantage, in additional buyers per 1,000 SMS.
 
-The random control treats subtraction as ordered. Its subtraction reverses the archived subtraction, retaining that component’s information up to sign. The shuffled block permutes rows jointly within each partition. These are exploratory controls.
+| Model and configuration | SMS reach | Gain at narrower reach | Gain at wider reach | Change [paired 95% interval] |
+|---|---|---:|---:|---:|
+| CausalPFN · History encoder | 10% → 30% | +64.71 | +4.80 | -59.91 [-95.73, -29.06] |
+| PTONet · TabPFN uplift + LLM uplift + Fixed formulas | 30% → 50% | +11.69 | +3.87 | -7.81 [-16.84, +1.52] |
 
-| Host | Reference control | D gain at 30% | Paired 95% interval |
-|---|---|---:|---|
-| causalpfn | D_random | +1.05 | [-13.61, +16.41] |
-| causalpfn | D_shuffled | +10.35 | [-6.10, +26.24] |
-| ptonet | D_random | -4.76 | [-14.33, +4.32] |
-| ptonet | D_shuffled | -9.15 | [-19.21, -0.15] |
+The history encoder’s advantage for CausalPFN fell as reach widened from 10% to 30%. For PTONet with both uplift scores and fixed formulas, the 30% to 50% estimate also fell, but the interval includes zero. These follow-up intervals are pointwise across configurations and budget pairs. All comparisons reuse the evaluation cohort. The 50% reach was added after the original evaluation.
 
-## Post hoc comparison at 50% reach
+[All six budget pairs for each model and configuration](budget-changes.csv) · [Reproduce from the archived bootstrap draws](../../experiments/retailhero_abcd/budget_analysis.py)
 
-Each policy ranks the same evaluation customers and selects 20,004 for SMS. Scores are incremental buyers per 1,000 SMS sent. The archived rankings and validation selection were fixed before this budget was requested.
+### Validation and evaluation by SMS reach
 
-| Model | Configuration | Score | Gain vs Original | Paired 95% interval for gain |
-|---|---|---:|---:|---|
-| PTONet | Original | 45.47 | +0.00 | Reference |
-| PTONet | ABCD | 45.97 | +0.50 | [-6.92, +7.60] |
-| PTONet | BCD (highest observed) | 49.34 | +3.87 | [-1.80, +9.50] |
-| CausalPFN | Original | 37.28 | +0.00 | Reference |
-| CausalPFN | ABCD | 44.96 | +7.68 | [-4.09, +20.48] |
-| CausalPFN | C (highest observed) | 54.44 | +17.15 | [+5.74, +28.10] |
+Each scatter plot uses the same reach on both axes. The dashed line shows direct Qwen’s evaluation score in incremental buyers per 1,000 SMS.
 
-Highest observed refers to the largest evaluation score among the available core configurations. The paired intervals are pointwise and do not account for choosing that maximum. [50% estimates and paired intervals](decision-table.csv)
+| Reach | Direct Qwen | Scatter plot | Validation scores |
+|---|---:|---|---|
+| 10% | 48.72 | [10% plot](figures/scatter_10pct.png) | [Scores](validation-10pct.csv) |
+| 20% | 36.39 | [20% plot](figures/scatter_20pct.png) | [Scores](validation-20pct.csv) |
+| 30% | 37.61 | [30% plot](figures/scatter_30pct.png) | [Scores](validation-30pct.csv) |
+
+## Why the CausalPFN baseline changed rank
+
+At 10% reach, the baseline ranked first among 16 CausalPFN configurations on validation and last on evaluation. The targeted customers account for the gap.
+
+| Top 10% | SMS buyers / customers | No-SMS buyers / customers | Incremental buyers per 1,000 SMS |
+|---|---:|---:|---:|
+| Validation | 578 / 1,004 (57.6%) | 454 / 996 (45.6%) | 119.9 |
+| Evaluation | 1,051 / 1,972 (53.3%) | 986 / 2,029 (48.6%) | 47.0 |
+
+The full-cohort SMS effects were nearly identical (33.3 and 33.2 per 1,000). The targeted score cutoffs were also close (0.0972 and 0.0968), each with a unique boundary score. The audit verified disjoint training, validation and evaluation customers, matched predictions to outcomes by customer ID, and reproduced every 10% CausalPFN point on both axes. The six baseline features had absolute standardized mean differences of at most 0.021 between the complete splits.
+
+To assess split sensitivity, we held predictions fixed and repartitioned the pooled validation and evaluation customers 5,000 times, preserving each split’s SMS-by-purchase counts. In 28 splits (0.56%), this baseline had an absolute gap at least as large as 72.9. In 319 splits (6.38%), at least one of the 16 CausalPFN configurations did. The latter comparison accounts for noticing an extreme configuration within this grid. Both frequencies are exploratory and assume customer exchangeability within strata. They do not determine whether a model would generalize to another campaign.
+
+Treat its 10% validation rank as descriptive. The original model selection used 30% reach. Changing the model to improve this already-inspected evaluation score would require independent validation to establish a gain. [Audit code](../../experiments/retailhero_abcd/audit_baseline_split.py) · [Bootstrap intervals](baseline-split-audit.json)
+
+## Seven model comparisons at 10% reach
+
+Each policy targets 4,001 evaluation customers. Gains are incremental buyers per 1,000 SMS, with pointwise paired 95% intervals. The cross-model comparison uses the PTONet configuration selected at the original 30% validation budget.
+
+| Challenger | Reference | Gain | Paired 95% interval |
+|---|---|---|---|
+| CausalPFN · All four components | CausalPFN · Baseline | +38.40 | [+1.51, +73.62] |
+| CausalPFN · Fixed formulas | CausalPFN · Baseline | +45.83 | [+13.13, +76.67] |
+| CausalPFN · All four components | CausalPFN · History encoder + TabPFN uplift + LLM uplift | +13.40 | [-18.90, +44.77] |
+| PTONet · All four components | PTONet · Baseline | +11.93 | [-7.24, +30.39] |
+| PTONet · Fixed formulas | PTONet · Baseline | +11.02 | [-6.40, +28.60] |
+| PTONet · All four components | PTONet · History encoder + TabPFN uplift + LLM uplift | -15.50 | [-34.52, +1.57] |
+| PTONet · History encoder | CausalPFN · Baseline | +49.47 | [+18.73, +79.16] |
+
+## Removing one component at 10% reach
+
+| Model | Removed component | Full score | Reduced score | Gain from adding component | Paired 95% interval |
+|---|---|---|---|---|---|
+| CausalPFN | History encoder | 85.41 | 71.21 | +14.20 | [-24.42, +46.72] |
+| CausalPFN | TabPFN uplift | 85.41 | 91.35 | -5.94 | [-38.86, +22.22] |
+| CausalPFN | LLM uplift | 85.41 | 88.74 | -3.33 | [-33.78, +24.95] |
+| CausalPFN | Fixed formulas | 85.41 | 72.01 | +13.40 | [-18.90, +44.77] |
+| PTONet | History encoder | 81.92 | 64.99 | +16.92 | [-3.15, +35.95] |
+| PTONet | TabPFN uplift | 81.92 | 89.80 | -7.89 | [-25.24, +8.68] |
+| PTONet | LLM uplift | 81.92 | 85.89 | -3.97 | [-20.04, +9.61] |
+| PTONet | Fixed formulas | 81.92 | 97.41 | -15.50 | [-34.52, +1.57] |
+
+## Average effect of adding each component at 10% reach
+
+Each estimate averages eight matched configuration pairs.
+
+| Model | Component | Mean gain | Paired 95% interval |
+|---|---|---|---|
+| CausalPFN | History encoder | +13.86 | [-6.71, +33.72] |
+| CausalPFN | TabPFN uplift | -0.18 | [-11.18, +10.94] |
+| CausalPFN | LLM uplift | -6.64 | [-19.32, +6.13] |
+| CausalPFN | Fixed formulas | +8.08 | [-4.01, +20.32] |
+| PTONet | History encoder | +16.66 | [+4.02, +28.68] |
+| PTONet | TabPFN uplift | -5.68 | [-11.75, +0.77] |
+| PTONet | LLM uplift | +1.17 | [-4.34, +6.84] |
+| PTONet | Fixed formulas | +0.59 | [-5.26, +6.66] |
+
+## Full configuration grid at 10% reach
+
+| Model | Configuration | Score | Gain over baseline | Paired 95% interval | Seed SD | Host GPU-hours |
+|---|---|---|---|---|---|---|
+| CausalPFN | Baseline | 47.01 | +0.00 | [+0.00, +0.00] | — | 0.0540 |
+| CausalPFN | History encoder | 111.72 | +64.71 | [+30.18, +102.21] | — | 0.0864 |
+| CausalPFN | TabPFN uplift | 68.71 | +21.71 | [-7.43, +55.11] | — | 0.0504 |
+| CausalPFN | LLM uplift | 66.38 | +19.37 | [-12.73, +53.11] | — | 0.0551 |
+| CausalPFN | Fixed formulas | 92.83 | +45.83 | [+13.13, +76.67] | — | 0.0512 |
+| CausalPFN | History encoder + TabPFN uplift | 82.47 | +35.47 | [-0.81, +71.00] | — | 0.0838 |
+| CausalPFN | History encoder + LLM uplift | 80.80 | +33.80 | [-0.90, +69.34] | — | 0.0870 |
+| CausalPFN | History encoder + Fixed formulas | 83.72 | +36.71 | [+2.63, +73.56] | — | 0.0854 |
+| CausalPFN | TabPFN uplift + LLM uplift | 79.36 | +32.35 | [-0.47, +64.96] | — | 0.0529 |
+| CausalPFN | TabPFN uplift + Fixed formulas | 92.16 | +45.15 | [+13.47, +78.73] | — | 0.0520 |
+| CausalPFN | LLM uplift + Fixed formulas | 67.71 | +20.71 | [-14.03, +52.01] | — | 0.0543 |
+| CausalPFN | History encoder + TabPFN uplift + LLM uplift | 72.01 | +25.00 | [-11.35, +60.31] | — | 0.0858 |
+| CausalPFN | History encoder + TabPFN uplift + Fixed formulas | 88.74 | +41.73 | [+6.42, +77.83] | — | 0.0864 |
+| CausalPFN | History encoder + LLM uplift + Fixed formulas | 91.35 | +44.34 | [+9.74, +82.80] | — | 0.0884 |
+| CausalPFN | TabPFN uplift + LLM uplift + Fixed formulas | 71.21 | +24.20 | [-6.71, +60.89] | — | 0.0551 |
+| CausalPFN | All four components | 85.41 | +38.40 | [+1.51, +73.62] | — | 0.0888 |
+| PTONet | Baseline | 69.99 | +0.00 | [+0.00, +0.00] | 11.17 | 0.0000 |
+| PTONet | History encoder | 96.48 | +26.49 | [+6.70, +44.01] | 11.25 | 0.0000 |
+| PTONet | TabPFN uplift | 56.03 | -13.96 | [-30.95, +4.42] | 13.10 | 0.0000 |
+| PTONet | LLM uplift | 77.50 | +7.51 | [-8.69, +24.31] | 18.13 | 0.0000 |
+| PTONet | Fixed formulas | 81.01 | +11.02 | [-6.40, +28.60] | 5.52 | 0.0000 |
+| PTONet | History encoder + TabPFN uplift | 82.47 | +12.48 | [-8.68, +32.61] | 10.23 | 0.0000 |
+| PTONet | History encoder + LLM uplift | 84.33 | +14.34 | [-5.06, +34.68] | 10.02 | 0.0000 |
+| PTONet | History encoder + Fixed formulas | 86.44 | +16.44 | [-1.07, +33.10] | 16.12 | 0.0000 |
+| PTONet | TabPFN uplift + LLM uplift | 71.55 | +1.56 | [-13.85, +17.03] | 12.47 | 0.0000 |
+| PTONet | TabPFN uplift + Fixed formulas | 75.12 | +5.13 | [-10.11, +21.77] | 13.28 | 0.0000 |
+| PTONet | LLM uplift + Fixed formulas | 75.27 | +5.28 | [-11.91, +23.15] | 12.54 | 0.0000 |
+| PTONet | History encoder + TabPFN uplift + LLM uplift | 97.41 | +27.42 | [+9.44, +47.02] | 6.93 | 0.0000 |
+| PTONet | History encoder + TabPFN uplift + Fixed formulas | 85.89 | +15.90 | [-2.35, +36.26] | 5.84 | 0.0000 |
+| PTONet | History encoder + LLM uplift + Fixed formulas | 89.80 | +19.81 | [-2.15, +42.46] | 12.99 | 0.0000 |
+| PTONet | TabPFN uplift + LLM uplift + Fixed formulas | 64.99 | -5.00 | [-22.32, +11.76] | 16.18 | 0.0000 |
+| PTONet | All four components | 81.92 | +11.93 | [-7.24, +30.39] | 10.79 | 0.0000 |
+
+PTONet values average three separately ranked seed policies. CausalPFN used one seed.
 
 ## Compute and incremental scoring cost
 
 | Stage | Shared build GPU-hours | Seconds per 1,000 customers | Device | Scope |
 |---|---:|---:|---|---|
-| D | 0.0000 | 0.004 | CPU | formulas including six-significant-digit input rounding |
-| A | 0.0104 | 0.006 | GPU | embedding forward pass with prepared basket tensors |
-| B | 0.0189 | 0.003 | CPU | DR regressor with prepared six-field inputs |
-| C | 7.5119 | 132.295 | GPU | two-scenario forward passes with tokenized prompts |
-| causalpfn Original | — | 2.812 | GPU | original host prediction per seed |
-| ptonet Original | — | 0.002 | CPU | original host prediction per seed |
+| Fixed formulas | 0.0000 | 0.004 | CPU | formulas including six-significant-digit input rounding |
+| History encoder | 0.0104 | 0.006 | GPU | embedding forward pass with prepared basket tensors |
+| TabPFN uplift | 0.0189 | 0.003 | CPU | DR regressor with prepared six-field inputs |
+| LLM uplift | 7.5119 | 132.295 | GPU | two-scenario forward passes with tokenized prompts |
+| CausalPFN baseline | — | 2.812 | GPU | original host prediction per seed |
+| PTONet baseline | — | 0.002 | CPU | original host prediction per seed |
 
-B used one frozen TabPFN-3.5 estimator per outcome arm with a deterministic 2,048-customer context and empirical SMS probabilities within the fitting folds. The public competition documentation describes the treatment flag. [X5 data documentation](https://ods.ai/competitions/x5-retailhero-uplift-modeling/data)
+The TabPFN uplift component used one frozen TabPFN-3.5 estimator per outcome arm with a deterministic 2,048-customer context and empirical SMS probabilities within the fitting folds. The public competition documentation describes the treatment flag. [X5 data documentation](https://ods.ai/competitions/x5-retailhero-uplift-modeling/data)
 
-C used the archived Qwen3 8B NF4 checkpoint, 2,048 factual prompts per LoRA adapter, and inference batches of eight. All prompts fit the 512-token cap with the archived 18 summaries and up to eight baskets.
+The LLM uplift component used the archived Qwen3 8B NF4 checkpoint, 2,048 factual prompts per LoRA adapter, and inference batches of eight. All prompts fit the 512-token cap with the archived 18 summaries and up to eight baskets.
 
-## Standalone feature diagnostics
+## Five-seed follow-up at 10% reach
 
-- B scored 96.63 at 10%, 76.26 at 20%, 63.67 at 30%, 52.13 at 50% reach.
-- C scored 50.52 at 10%, 37.86 at 20%, 34.14 at 30%, 36.74 at 50% reach.
+Each panel compares all 15 feature combinations with the baseline for the same model and seed. Counts include the baseline runs. A five-run mean appears once all five gains are available. The registered comparisons above use the original runs.
+
+![Gains for the five shared seeds](figures/matched_seed_gains_10pct.png)
+
+## Standalone policies at 10% reach
+
+TabPFN uplift scored 96.63 incremental buyers per 1,000 SMS, standalone LLM uplift scored 50.52, direct Qwen scored 48.72, and random targeting scored 33.24. Direct Qwen’s gain over random targeting was +15.48 with a pointwise paired 95% interval of [−13.88, +45.28].
+
+![Direct Qwen against six comparison policies at 10% reach](figures/direct_llm_paired_gains_10pct.png)
 
 ## Artifacts
 
-- [Follow-up comparing direct Qwen with the Original and ABCD models](DIRECT_LLM.md)
+- [Follow-up comparing direct Qwen with the the baseline and all four components models](DIRECT_LLM.md)
 - [Validation milestone](VALIDATION.md)
 - [Decision table by configuration and reach](decision-table.csv)
 - [Registered and exploratory paired contrasts](comparisons.csv)
@@ -146,3 +190,31 @@ C used the archived Qwen3 8B NF4 checkpoint, 2,048 factual prompts per LoRA adap
 - [Measured compute](compute.json)
 - [Roster choice and projections](budget.json)
 - [Evaluation and lock hashes](results.json)
+
+## Appendix: registered decisions at 30% reach
+
+| Challenger | Reference | Challenger value | Reference value | Gain | Paired 95% interval | Holm p | Decision |
+|---|---|---:|---:|---:|---|---:|---|
+| CausalPFN · All four components | CausalPFN · Baseline | 51.02 | 50.61 | +0.41 | [-19.08, +18.07] | 1.0000 | Estimated gain of 0.41, with no adjusted statistical support. |
+| CausalPFN · Fixed formulas | CausalPFN · Baseline | 56.39 | 50.61 | +5.79 | [-10.89, +21.05] | 1.0000 | Estimated gain of 5.79, with no adjusted statistical support. |
+| CausalPFN · All four components | CausalPFN · History encoder + TabPFN uplift + LLM uplift | 51.02 | 56.17 | -5.15 | [-21.57, +11.01] | 1.0000 | Estimated decline of 5.15, with no adjusted statistical support. |
+| PTONet · All four components | PTONet · Baseline | 55.16 | 46.96 | +8.19 | [-2.06, +18.62] | 0.8594 | Estimated gain of 8.19, with no adjusted statistical support. |
+| PTONet · Fixed formulas | PTONet · Baseline | 47.91 | 46.96 | +0.95 | [-8.12, +9.71] | 1.0000 | Estimated gain of 0.95, with no adjusted statistical support. |
+| PTONet · All four components | PTONet · History encoder + TabPFN uplift + LLM uplift | 55.16 | 55.82 | -0.66 | [-10.85, +9.76] | 1.0000 | Estimated decline of 0.66, with no adjusted statistical support. |
+| PTONet · History encoder | CausalPFN · Baseline | 52.56 | 50.61 | +1.95 | [-14.18, +16.90] | 1.0000 | Estimated gain of 1.95, with no adjusted statistical support. |
+
+
+## Appendix: post hoc comparison at 50% reach
+
+Each policy ranks the same evaluation customers and selects 20,004 for SMS. Scores are incremental buyers per 1,000 SMS sent. The archived rankings and validation selection were fixed before this budget was requested.
+
+| Model | Configuration | Score | Gain vs baseline | Paired 95% interval for gain |
+|---|---|---:|---:|---|
+| PTONet | Baseline | 45.47 | +0.00 | Reference |
+| PTONet | All four components | 45.97 | +0.50 | [-6.92, +7.60] |
+| PTONet | TabPFN uplift + LLM uplift + Fixed formulas (highest observed) | 49.34 | +3.87 | [-1.80, +9.50] |
+| CausalPFN | Baseline | 37.28 | +0.00 | Reference |
+| CausalPFN | All four components | 44.96 | +7.68 | [-4.09, +20.48] |
+| CausalPFN | LLM uplift (highest observed) | 54.44 | +17.15 | [+5.74, +28.10] |
+
+Highest observed refers to the largest evaluation score among the available core configurations. The paired intervals are pointwise and do not account for choosing that maximum. [50% estimates and paired intervals](decision-table.csv)

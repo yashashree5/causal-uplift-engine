@@ -1,0 +1,21 @@
+{
+  "repeats": 5000,
+  "splits": {
+    "validation": {
+      "score": 119.87391798268776,
+      "interval_95": [
+        76.66059675928037,
+        164.8093087850906
+      ]
+    },
+    "evaluation": {
+      "score": 47.00778868676003,
+      "interval_95": [
+        17.058715203544516,
+        76.3778283861384
+      ]
+    }
+  },
+  "baseline_exceedances": 28,
+  "any_of_16_exceedances": 319
+}
