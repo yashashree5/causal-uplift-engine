@@ -67,14 +67,13 @@ def selections(validation):
         for host in HOSTS:
             scores = validation.xs((host, reach), level=("host", "reach"))
             ordered = sorted(CORE, key=lambda c: (-scores[c], len(x5.selected_components(c)), CORE.index(c)))
-            choices = {"Best of 16": ordered[0]}
             if host == "CausalPFN":
-                choices.update(
-                    {
-                        "Best augmented": next(c for c in ordered if c != "Original"),
-                        "Fixed baseline": "Original",
-                    }
-                )
+                choices = {
+                    "Baseline": "Original",
+                    "Best augmented": next(c for c in ordered if c != "Original"),
+                }
+            else:
+                choices = {"Best of 16": ordered[0]}
             for rule, c in choices.items():
                 rows.append(dict(reach=reach, host=host, selection=rule, config=c, validation=scores[c]))
     return pd.DataFrame(rows)
@@ -118,7 +117,7 @@ def export(inputs):
     chosen = selections(validation)
     grid = pd.read_csv(x5.REPORT / "kanite/grid.csv").set_index(["config", "reach"])
     draws = paired_draws(inputs, lock, grid)
-    winners = chosen[chosen.host.eq("CausalPFN") & chosen.selection.eq("Best of 16")].set_index("reach")
+    winners = chosen[chosen.host.eq("CausalPFN") & chosen.selection.eq("Best augmented")].set_index("reach")
     for i, row in chosen.iterrows():
         r, h, c = row.reach, row.host, row.config
         ref = winners.loc[r, "config"]

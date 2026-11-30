@@ -7,7 +7,7 @@
 | CausalPFN vs CHAUN | [CHAUN notebook](retailhero_chaun_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-chaun.md) |
 | CausalPFN vs KANITE | [KANITE notebook](retailhero_kanite_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-kanite.md) |
 
-Each notebook starts with the configurations selected at 10% and 30% SMS reach. The summary also shows the highest-ranked augmented CausalPFN variant. All four read published aggregate tables and run on CPU. The PTONet and CHAUN notebooks retain their original study analyses after the two-budget results.
+Each notebook starts with the configurations selected at 10% and 30% SMS reach. Each comparison reports CausalPFN Baseline and uses the best augmented CausalPFN as the reference. All four read published aggregate tables and run on CPU. The PTONet and CHAUN notebooks retain their original study analyses after the two-budget results.
 
 To explore a notebook locally, run these commands from the repository root and select **Run All Cells**.
 

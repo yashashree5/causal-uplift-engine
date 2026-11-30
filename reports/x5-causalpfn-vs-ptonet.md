@@ -1,17 +1,17 @@
 # X5 RetailHero · CausalPFN vs PTONet
 
-At 10% reach PTONet BD scored 28.11 above CausalPFN Original on evaluation. At 30%, PTONet A scored 3.83 below CausalPFN D. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) · [Four-model summary](README.md)
+At 10% reach PTONet BD scored 6.41 above CausalPFN B on evaluation. At 30%, PTONet A scored 3.83 below CausalPFN D. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) · [Four-model summary](README.md)
 
 ## Configuration selection at 10% and 30% reach
 
-Each model chooses from all 16 configurations using validation yield at the specified reach. We then score those frozen policies on the same 40,008 evaluation customers. Values are incremental buyers per 1,000 SMS.
+At each reach, validation yield selects CausalPFN’s best augmented variant from 15 configurations and PTONet’s policy from all 16. We then score those frozen policies on the same 40,008 evaluation customers. Values are incremental buyers per 1,000 SMS.
 
-| Reach | CausalPFN choice | CausalPFN validation → evaluation | PTONet choice | PTONet validation → evaluation | PTONet gain [paired 95% interval] |
+| Reach | CausalPFN best augmented | CausalPFN validation → evaluation | PTONet choice | PTONet validation → evaluation | PTONet gain [paired 95% interval] |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 10% | Original | 119.87 → 47.01 | BD | 111.47 → 75.12 | +28.11 [−0.58, +58.08] |
+| 10% | B | 117.08 → 68.71 | BD | 111.47 → 75.12 | +6.41 [−24.68, +35.73] |
 | 30% | D | 80.68 → 56.39 | A | 73.57 → 52.56 | −3.83 [−19.60, +11.62] |
 
-CausalPFN’s highest-ranked augmented variant on validation was B at 10% and D at 30%. Original ranked above B at 10%. This retrospective comparison keeps the original checkpoints and uses pointwise intervals from 5,000 paired customer resamples. [All validation scores](x5-comparison/validation.csv) · [Selection and intervals](x5-comparison/selected.csv)
+CausalPFN’s highest-ranked augmented variant on validation was B at 10% and D at 30%. This retrospective comparison keeps the original checkpoints and uses pointwise intervals from 5,000 paired customer resamples. [All validation scores](x5-comparison/validation.csv) · [Selection and intervals](x5-comparison/selected.csv)
 
 ## What each component contributes at each SMS budget
 
@@ -38,7 +38,7 @@ The first two panels show evaluation yield for all 16 configurations. The next t
 
 ## Validation and evaluation by SMS reach
 
-Each point is one configuration. Stars mark the configuration with the highest validation score for each model. Compare its vertical position with the other points to see how the validation choice performed on evaluation.
+Each point is one configuration. Stars mark the best augmented CausalPFN and the highest-ranked challenger on validation. Compare its vertical position with the other points to see how the validation choice performed on evaluation.
 
 ![Validation versus evaluation at 10% and 30% reach for CausalPFN and PTONet](x5-comparison/figures/ptonet-selection.png)
 

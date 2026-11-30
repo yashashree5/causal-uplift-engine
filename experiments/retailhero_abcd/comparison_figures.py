@@ -53,7 +53,7 @@ def scatter(host, grid, validation, selected):
         for h, color, mark in zip(("CausalPFN", host), COLORS, ("o", "^"), strict=True):
             x = validation.query("host == @h and reach == @reach").set_index("config").validation_score
             y = grid[grid.reach.eq(reach)].set_index("config")[h].loc[x.index]
-            winner = selected.query("host == @h and reach == @reach and selection == 'Best of 16'").iloc[0]
+            winner = selected.query("host == @h and reach == @reach and selection != 'Baseline'").iloc[0]
             ax.scatter(x, y, color=color, marker=mark, s=30, alpha=0.7, label=h)
             ax.scatter(x[winner.config], y[winner.config], marker="*", color=color, edgecolor="black", s=170)
             ax.annotate(
@@ -72,7 +72,7 @@ def scatter(host, grid, validation, selected):
         ax.grid(alpha=0.18)
         ax.set_axisbelow(True)
     axes[0].legend(loc="best", fontsize=8)
-    fig.suptitle("Validation and evaluation scores  ·  Stars mark validation winners")
+    fig.suptitle("Stars mark the best augmented CausalPFN and the selected challenger")
     fig.savefig(FIGURES / f"{host.lower()}-selection.png", dpi=125, bbox_inches="tight")
     plt.close(fig)
 

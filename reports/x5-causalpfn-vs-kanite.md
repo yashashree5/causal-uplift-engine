@@ -1,17 +1,17 @@
 # X5 RetailHero · CausalPFN vs KANITE
 
-Validation chose KANITE ABD at both reaches. On evaluation it scored 34.73 above CausalPFN Original at 10% and 1.38 below CausalPFN D at 30%. The 30% interval spans zero. [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb) · [Four-model summary](README.md)
+Validation chose KANITE ABD at both reaches. On evaluation it scored 13.03 above CausalPFN B at 10% and 1.38 below CausalPFN D at 30%. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb) · [Four-model summary](README.md)
 
 ## Configuration selection at 10% and 30% reach
 
-Each model chooses from all 16 configurations using validation yield at the specified reach. We then score those frozen policies on the same 40,008 evaluation customers. Values are incremental buyers per 1,000 SMS.
+At each reach, validation yield selects CausalPFN’s best augmented variant from 15 configurations and KANITE’s policy from all 16. We then score those frozen policies on the same 40,008 evaluation customers. Values are incremental buyers per 1,000 SMS.
 
-| Reach | CausalPFN choice | CausalPFN validation → evaluation | KANITE choice | KANITE validation → evaluation | KANITE gain [paired 95% interval] |
+| Reach | CausalPFN best augmented | CausalPFN validation → evaluation | KANITE choice | KANITE validation → evaluation | KANITE gain [paired 95% interval] |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 10% | Original | 119.87 → 47.01 | ABD | 105.48 → 81.74 | +34.73 [+5.72, +66.65] |
+| 10% | B | 117.08 → 68.71 | ABD | 105.48 → 81.74 | +13.03 [−19.43, +42.99] |
 | 30% | D | 80.68 → 56.39 | ABD | 72.92 → 55.01 | −1.38 [−17.43, +14.91] |
 
-CausalPFN’s highest-ranked augmented variant on validation was B at 10% and D at 30%. Original ranked above B at 10%. This retrospective comparison keeps the original checkpoints and uses pointwise intervals from 5,000 paired customer resamples. [All validation scores](x5-comparison/validation.csv) · [Selection and intervals](x5-comparison/selected.csv)
+CausalPFN’s highest-ranked augmented variant on validation was B at 10% and D at 30%. This retrospective comparison keeps the original checkpoints and uses pointwise intervals from 5,000 paired customer resamples. [All validation scores](x5-comparison/validation.csv) · [Selection and intervals](x5-comparison/selected.csv)
 
 ## What each component contributes at each SMS budget
 
@@ -38,7 +38,7 @@ The first two panels show evaluation yield for all 16 configurations. The next t
 
 ## Validation and evaluation by SMS reach
 
-Each point is one configuration. Stars mark the configuration with the highest validation score for each model. Compare its vertical position with the other points to see how the validation choice performed on evaluation.
+Each point is one configuration. Stars mark the best augmented CausalPFN and the highest-ranked challenger on validation. Compare its vertical position with the other points to see how the validation choice performed on evaluation.
 
 ![Validation versus evaluation at 10% and 30% reach for CausalPFN and KANITE](x5-comparison/figures/kanite-selection.png)
 
