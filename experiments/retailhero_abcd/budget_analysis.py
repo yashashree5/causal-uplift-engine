@@ -12,7 +12,6 @@ import pandas as pd
 
 from .analysis import load_results
 
-
 COMPONENTS = {
     "A": "History encoder",
     "B": "TabPFN uplift",

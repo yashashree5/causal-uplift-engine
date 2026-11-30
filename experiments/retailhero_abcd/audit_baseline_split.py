@@ -68,7 +68,7 @@ def audit(outputs, repeats=5000):
     prefix = np.array(rankings)[:, :round(.15*len(ids))]
     def values(mask):
         scores = []
-        for prefix_row, full in zip(prefix, rankings):
+        for prefix_row, full in zip(prefix, rankings, strict=True):
             groups = mask[prefix_row]
             ranking = prefix_row
             if groups.sum() < limits[0] or (~groups).sum() < limits[1]:
@@ -112,7 +112,7 @@ def audit(outputs, repeats=5000):
     baseline_exceeds = any_exceeds = 0
     for _ in range(repeats):
         mask = np.zeros(len(ids), dtype=bool)
-        for group, count in zip(strata, counts):
+        for group, count in zip(strata, counts, strict=True):
             mask[rng.choice(group, count, replace=False)] = True
         pair = values(mask)
         gaps = np.abs(pair[:, 0]-pair[:, 1])
