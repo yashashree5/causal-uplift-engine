@@ -12,6 +12,8 @@ wandb/
 !reports/retailhero_abcd/validation-30pct.csv
 !reports/retailhero_abcd/matched-seed-scores.csv
 !reports/retailhero_abcd/matched-seed-progress.csv
+!reports/retailhero_abcd/chaun/*.csv
+!reports/retailhero_abcd/chaun/notebook-tables/*.csv
 *.csv.gz
 
 # Secrets
