@@ -6,3 +6,4 @@ chaun/REPORT.md -text whitespace=cr-at-eol
 chaun/comparisons.csv -text whitespace=cr-at-eol
 chaun/decision-table.csv -text whitespace=cr-at-eol
 chaun/seed-policies.csv -text whitespace=cr-at-eol
+kanite/*.csv -text whitespace=cr-at-eol

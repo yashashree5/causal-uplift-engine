@@ -1,5 +1,16 @@
 # X5 configurations for PTONet and CausalPFN
 
+## KANITE-MMD
+
+Run these commands from the repository root with NumPy, PyTorch, scikit-learn, filelock, Numba and scikit-uplift installed. Supply the private outputs directory containing the original prepared cohort, roster, frozen feature banks and locked policies for the previous three models. The component provenance checks also read the source artifacts named in the archived feature manifests. The default training device is CUDA. For a CPU run, pass `--device cpu` to the training command in a fresh output directory or worktree.
+
+```console
+python experiments/retailhero_abcd/kanite.py --inputs /path/to/private/outputs
+python experiments/retailhero_abcd/kanite_evaluate.py --inputs /path/to/private/outputs
+```
+
+Training resumes verified completed fits under `outputs/retailhero_kanite` and locks all 48 policies and their validation ordering. Evaluation verifies the lock and roster before reading purchase labels. See the [four-model comparison and implementation choices](../../reports/retailhero_abcd/kanite/REPORT.md).
+
 The [X5 results and review guide](../../reports/retailhero_abcd/README.md) includes both models' scores, paired uncertainty intervals and charts at 10%, 20%, 30% and 50% SMS reach.
 
 Use [configurations.py](configurations.py) to assemble the input matrix for any of the 16 configurations or either formula control. This part requires Python and NumPy. Run these commands from the repository root to list the configurations and verify the implementation on synthetic inputs.

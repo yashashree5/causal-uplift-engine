@@ -1,5 +1,7 @@
 # X5 RetailHero SMS uplift results
 
+The [KANITE comparison](kanite/REPORT.md) covers all sixteen configurations and compares four models on the same customers.
+
 The [CHAUN extension](chaun/REPORT.md) reports the five-seed evaluation at 10% SMS reach. The [comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb) includes all four SMS budgets.
 
 Explore the configuration scores, budget profiles and paired comparisons in the [ABCD results notebook](../../notebooks/retailhero_ptonet_vs_causalpfn.ipynb).

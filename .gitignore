@@ -13,6 +13,7 @@ wandb/
 !reports/retailhero_abcd/matched-seed-scores.csv
 !reports/retailhero_abcd/matched-seed-progress.csv
 !reports/retailhero_abcd/chaun/*.csv
+!reports/retailhero_abcd/kanite/*.csv
 !reports/retailhero_abcd/chaun/notebook-tables/*.csv
 *.csv.gz
 
