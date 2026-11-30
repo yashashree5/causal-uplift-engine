@@ -91,3 +91,14 @@ Use the prepared X5 history archive and the local frozen Qwen3 8B NF4 checkpoint
 python experiments/retailhero_abcd/direct_llm.py --data-root PATH_TO_STUDY --model-dir PATH_TO_QWEN3_8B_NF4
 python experiments/retailhero_abcd/direct_llm_evaluate.py --data-root PATH_TO_STUDY --predictions PATH_TO_STUDY/outputs/retailhero_direct_llm/full/predictions.npz
 ```
+
+## Four-model selection at two contact budgets
+
+From the repository root, use the completed KANITE fits in `outputs/retailhero_kanite/` and the historical study outputs to reproduce the validation rankings and paired intervals. The optional `--inputs` directory holds `retailhero_removal/`, `retailhero_followup_v2/`, `retailhero_abcd/full/` and `retailhero_chaun/`. It defaults to `outputs/`.
+
+```sh
+python experiments/retailhero_abcd/reach_selection.py
+python experiments/retailhero_abcd/comparison_figures.py
+```
+
+The figure command and the four notebooks run from the published tables alone. [Four-model report](../../reports/README.md) · [Notebook index](../../notebooks/README.md)

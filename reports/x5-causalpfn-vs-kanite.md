@@ -1,6 +1,65 @@
 # X5 RetailHero · CausalPFN vs KANITE
 
-At the primary **30% SMS reach**, validation-selected KANITE ABD scored **55.01 incremental buyers per 1,000 SMS** and original CausalPFN scored **50.61**. The paired difference was **+4.40** (95% interval −12.35 to +20.22, Holm-adjusted p = 1.00 across six comparisons). The interval allows for either model to have the higher targeting yield. [Four-model overview](README.md) · [Primary comparisons](retailhero_abcd/kanite/primary.csv)
+Validation chose KANITE ABD at both reaches. On evaluation it scored 34.73 above CausalPFN Original at 10% and 1.38 below CausalPFN D at 30%. The 30% interval spans zero. [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb) · [Four-model summary](README.md)
+
+## Configuration selection at 10% and 30% reach
+
+Each model chooses from all 16 configurations using validation yield at the specified reach. We then score those frozen policies on the same 40,008 evaluation customers. Values are incremental buyers per 1,000 SMS.
+
+| Reach | CausalPFN choice | CausalPFN validation → evaluation | KANITE choice | KANITE validation → evaluation | KANITE gain [paired 95% interval] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10% | Original | 119.87 → 47.01 | ABD | 105.48 → 81.74 | +34.73 [+5.72, +66.65] |
+| 30% | D | 80.68 → 56.39 | ABD | 72.92 → 55.01 | −1.38 [−17.43, +14.91] |
+
+CausalPFN’s highest-ranked augmented variant on validation was B at 10% and D at 30%. Original ranked above B at 10%. This retrospective comparison keeps the original checkpoints and uses pointwise intervals from 5,000 paired customer resamples. [All validation scores](x5-comparison/validation.csv) · [Selection and intervals](x5-comparison/selected.csv)
+
+## What each component contributes at each SMS budget
+
+A adds a purchase-history embedding, B a TabPFN uplift estimate, C a Qwen3 8B uplift estimate and D four fixed formulas. Original uses six pre-SMS fields. Each table entry averages the change in evaluation yield over eight configuration pairs that differ only in the named block. [How the ABCD methods work](README.md#how-the-abcd-methods-use-purchase-history)
+
+| Model | Added component | 10% | 20% | 30% | 50% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CausalPFN | A · History encoder | +13.86 | +3.60 | +0.98 | −1.95 |
+| CausalPFN | B · TabPFN uplift | −0.18 | +1.21 | −2.64 | −0.86 |
+| CausalPFN | C · Qwen uplift | −6.64 | −7.35 | +0.60 | +3.35 |
+| CausalPFN | D · Fixed formulas | +8.08 | +2.68 | −0.18 | −0.51 |
+| KANITE | A · History encoder | +0.92 | −1.43 | −3.46 | −0.66 |
+| KANITE | B · TabPFN uplift | +7.00 | +6.80 | +3.73 | +1.57 |
+| KANITE | C · Qwen uplift | +2.54 | +1.40 | +1.18 | +0.64 |
+| KANITE | D · Fixed formulas | +6.69 | +3.94 | +2.83 | +3.63 |
+
+At 30% reach, the TabPFN uplift feature added 3.73 buyers per 1,000 SMS on average for KANITE (paired 95% interval +0.28 to +7.15). At 10%, its estimated gain was +7.00, with a wider interval of −0.12 to +13.12. [Component estimates and paired intervals](x5-comparison/components.csv)
+
+## Estimated extra buyers per 1,000 SMS
+
+The first two panels show evaluation yield for all 16 configurations. The next two show the change from each model’s Original at the same reach. For example, a gain of +10 means ten more incremental buyers per 1,000 SMS sent.
+
+![KANITE and CausalPFN evaluation scores and gains for all configurations and four SMS budgets](x5-comparison/figures/kanite-grid.png)
+
+## Validation and evaluation by SMS reach
+
+Each point is one configuration. Stars mark the configuration with the highest validation score for each model. Compare its vertical position with the other points to see how the validation choice performed on evaluation.
+
+![Validation versus evaluation at 10% and 30% reach for CausalPFN and KANITE](x5-comparison/figures/kanite-selection.png)
+
+## Removing one component
+
+The gain is the full ABCD evaluation score minus the score after dropping the named block. A positive value favors keeping that block when the other three are present.
+
+| Model | Component removed | 10% gain [95% interval] | 30% gain [95% interval] |
+| --- | ---: | ---: | ---: |
+| CausalPFN | A · History encoder | +14.20 [−24.42, +46.72] | −2.25 [−21.30, +15.42] |
+| CausalPFN | B · TabPFN uplift | −5.94 [−38.86, +22.22] | +1.66 [−14.73, +16.57] |
+| CausalPFN | C · Qwen uplift | −3.33 [−33.78, +24.95] | −1.52 [−16.41, +13.64] |
+| CausalPFN | D · Fixed formulas | +13.40 [−18.90, +44.77] | −5.15 [−21.57, +11.01] |
+| KANITE | A · History encoder | −0.15 [−20.72, +19.20] | −9.08 [−20.37, +2.23] |
+| KANITE | B · TabPFN uplift | +9.17 [−10.05, +26.58] | −0.94 [−9.95, +8.90] |
+| KANITE | C · Qwen uplift | +4.42 [−14.77, +20.90] | −6.20 [−15.88, +3.28] |
+| KANITE | D · Fixed formulas | +9.31 [−8.65, +26.57] | −2.71 [−12.26, +6.99] |
+
+## Original study comparison
+
+At the primary **30% SMS reach**, validation-selected KANITE ABD scored **55.01 incremental buyers per 1,000 SMS** and original CausalPFN scored **50.61**. The paired difference was **+4.40** (95% interval −12.35 to +20.22, Holm-adjusted p = 1.00 across six comparisons). The interval allows for either model to have the higher targeting yield. [Primary comparisons](retailhero_abcd/kanite/primary.csv)
 
 ## What happens with the same customer features?
 
@@ -25,8 +84,6 @@ ABD combines the purchase-history embedding, tabular uplift score and fixed form
 | BCD | 53.27 | 57.89 | +4.62 (−10.90 to +18.85) |
 | ABCD | 51.02 | 48.81 | −2.21 (−16.54 to +13.44) |
 
-A adds a purchase-history embedding, B a TabPFN uplift score, C a Qwen3 8B uplift score, and D four fixed formulas. Original uses six pre-SMS fields. The same-input comparisons above are exploratory and use unadjusted intervals.
-
 ## Scores across contact budgets
 
 | Policy | 10% | 20% | 30% | 50% |
@@ -34,5 +91,9 @@ A adds a purchase-history embedding, B a TabPFN uplift score, C a Qwen3 8B uplif
 | CausalPFN Original | 47.01 | 45.74 | 50.61 | 37.28 |
 | CausalPFN ABD | 88.74 | 63.20 | 52.55 | 41.20 |
 | KANITE ABD | 81.74 | 65.26 | 55.01 | 44.49 |
+
+## Training and compute
+
+The 48 KANITE fits (16 configurations × three seeds) took 39.55 seconds of summed fit time with the input features and spline bases prepared. This covers optimization, checkpoint replay and scoring. The shared feature-building costs, including the Qwen3 8B adapter, are recorded separately. [Per-fit times](retailhero_abcd/kanite/seeds.csv) · [Shared feature costs](retailhero_abcd/compute.json)
 
 This binary-purchase KANITE-MMD implementation learns shared spline features and estimates purchase probability with and without an SMS. The 16 configurations were each fitted with three seeds. Checkpoints and configuration were selected on 20,004 validation customers at 30% reach before evaluation on the common 40,008-customer cohort. A second training run reproduced all 48 checkpoints and prediction files byte-for-byte. The CausalPFN reference uses one archived seed. The paired intervals condition on the fitted policies, and the cohort was previously examined. [Model implementation and training details](retailhero_abcd/kanite/REPORT.md) · [Per-seed outcomes](retailhero_abcd/kanite/seeds.csv) · [Four-model grid with Qini and AUUC](retailhero_abcd/kanite/grid.csv)

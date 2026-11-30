@@ -1,41 +1,73 @@
 # X5 RetailHero · CausalPFN vs PTONet
 
-At 30% SMS reach, validation-selected PTONet with purchase history scored **52.56** incremental buyers per 1,000 messages and original CausalPFN scored **50.61**. The paired difference was **+1.95** (95% interval −14.18 to +16.90, Holm-adjusted p = 1.00). The evidence at this budget leaves the size and direction of the advantage uncertain. [Four-model overview](README.md) · [Paired comparisons](retailhero_abcd/comparisons.csv)
+At 10% reach PTONet BD scored 28.11 above CausalPFN Original on evaluation. At 30%, PTONet A scored 3.83 below CausalPFN D. Both paired intervals include zero. [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) · [Four-model summary](README.md)
 
-Both hosts used 140,027 training customers, 20,004 validation customers, and 40,008 evaluation customers. The reused evaluation cohort is exploratory. The primary value is incremental buyers per 1,000 SMS at 30% reach. The prespecified secondary reaches are 10% and 20%. The 50% reach was requested after review of the original results and is exploratory.
+## Configuration selection at 10% and 30% reach
+
+Each model chooses from all 16 configurations using validation yield at the specified reach. We then score those frozen policies on the same 40,008 evaluation customers. Values are incremental buyers per 1,000 SMS.
+
+| Reach | CausalPFN choice | CausalPFN validation → evaluation | PTONet choice | PTONet validation → evaluation | PTONet gain [paired 95% interval] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10% | Original | 119.87 → 47.01 | BD | 111.47 → 75.12 | +28.11 [−0.58, +58.08] |
+| 30% | D | 80.68 → 56.39 | A | 73.57 → 52.56 | −3.83 [−19.60, +11.62] |
+
+CausalPFN’s highest-ranked augmented variant on validation was B at 10% and D at 30%. Original ranked above B at 10%. This retrospective comparison keeps the original checkpoints and uses pointwise intervals from 5,000 paired customer resamples. [All validation scores](x5-comparison/validation.csv) · [Selection and intervals](x5-comparison/selected.csv)
+
+## What each component contributes at each SMS budget
+
+A adds a purchase-history embedding, B a TabPFN uplift estimate, C a Qwen3 8B uplift estimate and D four fixed formulas. Original uses six pre-SMS fields. Each table entry averages the change in evaluation yield over eight configuration pairs that differ only in the named block. [How the ABCD methods work](README.md#how-the-abcd-methods-use-purchase-history)
+
+| Model | Added component | 10% | 20% | 30% | 50% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CausalPFN | A · History encoder | +13.86 | +3.60 | +0.98 | −1.95 |
+| CausalPFN | B · TabPFN uplift | −0.18 | +1.21 | −2.64 | −0.86 |
+| CausalPFN | C · Qwen uplift | −6.64 | −7.35 | +0.60 | +3.35 |
+| CausalPFN | D · Fixed formulas | +8.08 | +2.68 | −0.18 | −0.51 |
+| PTONet | A · History encoder | +16.66 | +9.69 | +2.45 | +0.62 |
+| PTONet | B · TabPFN uplift | −5.68 | −0.06 | +2.43 | +2.01 |
+| PTONet | C · Qwen uplift | +1.17 | +1.44 | +2.30 | −0.52 |
+| PTONet | D · Fixed formulas | +0.59 | +4.51 | +0.70 | +0.23 |
+
+At 10% reach, the history encoder added 16.66 buyers per 1,000 SMS on average for PTONet (paired 95% interval +4.02 to +28.68). At 30%, the average gain fell to +2.45. [Component estimates and paired intervals](x5-comparison/components.csv)
+
+## Estimated extra buyers per 1,000 SMS
+
+The first two panels show evaluation yield for all 16 configurations. The next two show the change from each model’s Original at the same reach. For example, a gain of +10 means ten more incremental buyers per 1,000 SMS sent.
+
+![PTONet and CausalPFN evaluation scores and gains for all configurations and four SMS budgets](x5-comparison/figures/ptonet-grid.png)
+
+## Validation and evaluation by SMS reach
+
+Each point is one configuration. Stars mark the configuration with the highest validation score for each model. Compare its vertical position with the other points to see how the validation choice performed on evaluation.
+
+![Validation versus evaluation at 10% and 30% reach for CausalPFN and PTONet](x5-comparison/figures/ptonet-selection.png)
+
+## Removing one component
+
+The gain is the full ABCD evaluation score minus the score after dropping the named block. A positive value favors keeping that block when the other three are present.
+
+| Model | Component removed | 10% gain [95% interval] | 30% gain [95% interval] |
+| --- | ---: | ---: | ---: |
+| CausalPFN | A · History encoder | +14.20 [−24.42, +46.72] | −2.25 [−21.30, +15.42] |
+| CausalPFN | B · TabPFN uplift | −5.94 [−38.86, +22.22] | +1.66 [−14.73, +16.57] |
+| CausalPFN | C · Qwen uplift | −3.33 [−33.78, +24.95] | −1.52 [−16.41, +13.64] |
+| CausalPFN | D · Fixed formulas | +13.40 [−18.90, +44.77] | −5.15 [−21.57, +11.01] |
+| PTONet | A · History encoder | +16.92 [−3.15, +35.95] | −3.49 [−14.18, +7.40] |
+| PTONet | B · TabPFN uplift | −7.89 [−25.24, +8.68] | +2.12 [−8.15, +12.02] |
+| PTONet | C · Qwen uplift | −3.97 [−20.04, +9.61] | +2.78 [−5.81, +11.83] |
+| PTONet | D · Fixed formulas | −15.50 [−34.52, +1.57] | −0.66 [−10.85, +9.76] |
+
+## Original study comparison
+
+At 30% SMS reach, validation-selected PTONet with purchase history scored **52.56** incremental buyers per 1,000 messages and original CausalPFN scored **50.61**. The paired difference was **+1.95** (95% interval −14.18 to +16.90, Holm-adjusted p = 1.00). The evidence at this budget leaves the size and direction of the advantage uncertain. [Paired comparisons](retailhero_abcd/comparisons.csv)
+
+Both hosts used 140,027 training customers, 20,004 validation customers, and 40,008 evaluation customers. The reused evaluation cohort is exploratory. The original primary value was incremental buyers per 1,000 SMS at 30% reach. The prespecified secondary reaches were 10% and 20%. The 50% reach was requested after review of the original results and is exploratory.
 
 None of the seven registered comparisons supported a gain at 30% reach.
 
 The run used **8.991 GPU-hours of the 12-hour budget**, including probes and retries. The measured forecast with headroom was 9.74 GPU-hours. Validation selected **PTONet with the history encoder**. Evaluation outcomes were opened after prediction and selection hashes were locked.
 
-## What each component contributes at each SMS budget
-
-At 10% reach, adding the history encoder to PTONet gained **16.7 buyers per 1,000 SMS** on average (paired 95% interval **+4.0 to +28.7**). Its average gain was +2.4 at 30% reach. Each entry below compares eight pairs of configurations that differ only in the named component. Gains are measured in incremental buyers per 1,000 SMS above the matched configuration without that component.
-
-| Model | Added component | 10% reach | 20% reach | 30% reach | 50% reach |
-|---|---|---:|---:|---:|---:|
-| CausalPFN | History encoder | +13.9 | +3.6 | +1.0 | -1.9 |
-| CausalPFN | TabPFN uplift | -0.2 | +1.2 | -2.6 | -0.9 |
-| CausalPFN | LLM uplift | -6.6 | -7.4 | +0.6 | +3.3 |
-| CausalPFN | Fixed formulas | +8.1 | +2.7 | -0.2 | -0.5 |
-| PTONet | History encoder | +16.7 | +9.7 | +2.4 | +0.6 |
-| PTONet | TabPFN uplift | -5.7 | -0.1 | +2.4 | +2.0 |
-| PTONet | LLM uplift | +1.2 | +1.4 | +2.3 | -0.5 |
-| PTONet | Fixed formulas | +0.6 | +4.5 | +0.7 | +0.2 |
-
-[Paired intervals for all 32 component estimates](retailhero_abcd/factorial-effects.csv)
-
-## Estimated extra buyers per 1,000 SMS
-
-Each cell estimates how many additional customers bought because they received an SMS, per 1,000 messages sent to that model’s top-ranked customers. For example, 111.7 means about 112 extra buyers per 1,000 SMS. The standalone direct LLM has the same score in both panels. The next heatmap shows how much each score improves on its model’s baseline.
-
-![Estimated extra buyers by configuration and SMS reach](retailhero_abcd/figures/configuration_scores.png)
-
-## Which configurations gain as reach changes?
-
-Each heatmap compares every configuration with its own model’s baseline at the same reach. The bottom row shows the standalone direct LLM (frozen Qwen3 8B) relative to each panel’s baseline. The two panels share a zero-centered color scale. Outlines mark the highest observed core configuration for each model and budget.
-
-![Configuration gains for both models at four SMS budgets](retailhero_abcd/figures/budget_gains.png)
+## How gains change with reach
 
 For each configuration, subtract its baseline gain at the narrower reach from its baseline gain at the wider reach. Compute that change within each of the same 5,000 customer bootstrap draws. A negative number means the wider budget reduced the advantage, in additional buyers per 1,000 SMS.
 
@@ -47,16 +79,6 @@ For each configuration, subtract its baseline gain at the narrower reach from it
 The history encoder’s advantage for CausalPFN fell as reach widened from 10% to 30%. For PTONet with both uplift scores and fixed formulas, the 30% to 50% estimate also fell, but the interval includes zero. These follow-up intervals are pointwise across configurations and budget pairs. All comparisons reuse the evaluation cohort. The 50% reach was added after the original evaluation.
 
 [All six budget pairs for each model and configuration](retailhero_abcd/budget-changes.csv) · [Reproduce from the archived bootstrap draws](../experiments/retailhero_abcd/budget_analysis.py)
-
-### Validation and evaluation by SMS reach
-
-Each scatter plot uses the same reach on both axes. The dashed line shows direct Qwen’s evaluation score in incremental buyers per 1,000 SMS.
-
-| Reach | Direct Qwen | Scatter plot | Validation scores |
-|---|---:|---|---|
-| 10% | 48.72 | [10% plot](retailhero_abcd/figures/scatter_10pct.png) | [Scores](retailhero_abcd/validation-10pct.csv) |
-| 20% | 36.39 | [20% plot](retailhero_abcd/figures/scatter_20pct.png) | [Scores](retailhero_abcd/validation-20pct.csv) |
-| 30% | 37.61 | [30% plot](retailhero_abcd/figures/scatter_30pct.png) | [Scores](retailhero_abcd/validation-30pct.csv) |
 
 ## Why the CausalPFN baseline changed rank
 
@@ -86,34 +108,6 @@ Each policy targets 4,001 evaluation customers. Gains are incremental buyers per
 | PTONet · Fixed formulas | PTONet · Baseline | +11.02 | [-6.40, +28.60] |
 | PTONet · All four components | PTONet · History encoder + TabPFN uplift + LLM uplift | -15.50 | [-34.52, +1.57] |
 | PTONet · History encoder | CausalPFN · Baseline | +49.47 | [+18.73, +79.16] |
-
-## Removing one component at 10% reach
-
-| Model | Removed component | Full score | Reduced score | Gain from adding component | Paired 95% interval |
-|---|---|---|---|---|---|
-| CausalPFN | History encoder | 85.41 | 71.21 | +14.20 | [-24.42, +46.72] |
-| CausalPFN | TabPFN uplift | 85.41 | 91.35 | -5.94 | [-38.86, +22.22] |
-| CausalPFN | LLM uplift | 85.41 | 88.74 | -3.33 | [-33.78, +24.95] |
-| CausalPFN | Fixed formulas | 85.41 | 72.01 | +13.40 | [-18.90, +44.77] |
-| PTONet | History encoder | 81.92 | 64.99 | +16.92 | [-3.15, +35.95] |
-| PTONet | TabPFN uplift | 81.92 | 89.80 | -7.89 | [-25.24, +8.68] |
-| PTONet | LLM uplift | 81.92 | 85.89 | -3.97 | [-20.04, +9.61] |
-| PTONet | Fixed formulas | 81.92 | 97.41 | -15.50 | [-34.52, +1.57] |
-
-## Average effect of adding each component at 10% reach
-
-Each estimate averages eight matched configuration pairs.
-
-| Model | Component | Mean gain | Paired 95% interval |
-|---|---|---|---|
-| CausalPFN | History encoder | +13.86 | [-6.71, +33.72] |
-| CausalPFN | TabPFN uplift | -0.18 | [-11.18, +10.94] |
-| CausalPFN | LLM uplift | -6.64 | [-19.32, +6.13] |
-| CausalPFN | Fixed formulas | +8.08 | [-4.01, +20.32] |
-| PTONet | History encoder | +16.66 | [+4.02, +28.68] |
-| PTONet | TabPFN uplift | -5.68 | [-11.75, +0.77] |
-| PTONet | LLM uplift | +1.17 | [-4.34, +6.84] |
-| PTONet | Fixed formulas | +0.59 | [-5.26, +6.66] |
 
 ## Full configuration grid at 10% reach
 
@@ -175,15 +169,8 @@ Each panel compares all 15 feature combinations with the baseline for the same m
 
 ![Gains for the five shared seeds](retailhero_abcd/figures/matched_seed_gains_10pct.png)
 
-## Standalone policies at 10% reach
-
-TabPFN uplift scored 96.63 incremental buyers per 1,000 SMS, standalone LLM uplift scored 50.52, direct Qwen scored 48.72, and random targeting scored 33.24. Direct Qwen’s gain over random targeting was +15.48 with a pointwise paired 95% interval of [−13.88, +45.28].
-
-![Direct Qwen against six comparison policies at 10% reach](retailhero_abcd/figures/direct_llm_paired_gains_10pct.png)
-
 ## Artifacts
 
-- [Follow-up comparing direct Qwen with the the baseline and all four components models](retailhero_abcd/DIRECT_LLM.md)
 - [Validation milestone](retailhero_abcd/VALIDATION.md)
 - [Decision table by configuration and reach](retailhero_abcd/decision-table.csv)
 - [Registered and exploratory paired contrasts](retailhero_abcd/comparisons.csv)
