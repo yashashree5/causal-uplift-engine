@@ -83,6 +83,10 @@ With the analysis dependencies installed, the last command refreshes the aggrega
 
 The pilot runs Original with seed 82718. The full command verifies completed cells before resuming. Results from the archived run retain their original code and roster identities. A fresh fit with this checkout uses its own registration.
 
+## Five-seed KANITE replication
+
+Run `python experiments/retailhero_abcd/kanite_five_seeds.py --inputs PATH_TO_STUDY/outputs` to fit all 16 configurations with the five CHAUN and matched CausalPFN/PTONet seeds. The runner uses the original KANITE training settings and saves the 80 fitted policies and their prediction lock under `outputs/retailhero_kanite_five_seeds/`.
+
 ## Standalone direct-prompt Qwen benchmark
 
 Use the prepared X5 history archive and the local frozen Qwen3 8B NF4 checkpoint listed above. Inference requires a CUDA device and the Qwen environment. It uses one prompt per evaluation customer, writes verified batches under `outputs/retailhero_direct_llm/`, and resumes a partial run using the same registration. The evaluator needs NumPy, SciPy, Numba and scikit-uplift in the host environment. It reads the completed direct predictions, the original study’s locked predictions under `outputs/retailhero_abcd/full/`, and the evaluation outcomes in `outputs/retailhero_removal/test_labels.npz`. [Benchmark method and results](../../reports/retailhero_abcd/DIRECT_LLM.md)
