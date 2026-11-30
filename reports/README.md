@@ -36,7 +36,18 @@ All four models completed the same five seeds (`82718`, `20261123`, `20261124`, 
 
 The workstation used an **NVIDIA GeForce RTX 4080 SUPER** (16 GB VRAM) and an **Intel Core i9-14900K**. The recorded software environment was Windows 10 (build 19045), Python 3.10.19, PyTorch 2.3.1+cu121 and CUDA 12.1. CausalPFN used the GPU for its pretrained estimator, and KANITE used it for spline-network training and scoring. PTONet and CHAUN ran on CPU. [Run environment and verified study hashes](x5-comparison/five-seed-environment.json)
 
-Time is the sum of the recorded wall-clock seconds for each completed host fit, including validation and scoring as recorded by its runner. Parallel jobs can overlap. For CausalPFN, the runner recorded **2.067 hours** preparing the in-context fits and **3.571 hours** on inference. CHAUN and KANITE include checkpoint replay. The sum counts each completed fit once, including previously fitted policies reused in the matched study. Shared ABCD feature construction, retries, the two CHAUN formula controls and bootstrap analysis are outside this total. [Per-fit times, validation and evaluation scores](x5-comparison/five-seed-fits.csv) · [Shared feature costs](retailhero_abcd/compute.json) · [Reproduce the five-seed report](../experiments/retailhero_abcd/five_seed_report.py)
+Time is the sum of the recorded wall-clock seconds for each completed host fit, including validation and scoring as recorded by its runner. Parallel jobs can overlap. For CausalPFN, the runner recorded **2.067 hours** preparing the in-context fits and **3.571 hours** on inference. CausalPFN scores each validation and evaluation customer against the training context. PTONet and CHAUN score prepared tabular features directly. KANITE prepares its spline inputs once per configuration before starting the five fit timers. CHAUN and KANITE include checkpoint replay. The sum counts each completed fit once, including previously fitted policies reused in the matched study. Shared ABCD feature construction, retries, the two CHAUN formula controls and bootstrap analysis are outside this total. [Per-fit times, validation and evaluation scores](x5-comparison/five-seed-fits.csv) · [Shared feature costs](retailhero_abcd/compute.json) · [Reproduce the five-seed report](../experiments/retailhero_abcd/five_seed_report.py)
+
+### Shared Qwen costs
+
+The 7 h 29 m 31 s above covers the 320 causal-model fits and their scoring. The two Qwen3 8B measurements have separate scopes.
+
+| Qwen3 8B workload | Recorded GPU time | What the run produced |
+|---|---:|---|
+| Component C | 7.51 GPU-hours | LoRA adapters and a cached uplift score from purchase forecasts under SMS and no SMS. All four models reuse this feature whenever C appears in a configuration. |
+| Direct Qwen benchmark | 59.63 GPU-minutes | A standalone ranking from one frozen-model prompt per evaluation customer (40,008 prompts). This timing covers prompt preparation, tokenization and forward passes. |
+
+When reproducing a configuration from scratch, count the builds for its required features once. The selected 10% CHAUN CD and KANITE BC policies both reuse the same C scores. At 30%, all four selected policies use inputs available without C. D evaluates fixed formulas on CPU. [Feature-build ledger](retailhero_abcd/compute.json) · [Direct Qwen timing](retailhero_abcd/direct-llm-run.json)
 
 ## Original study results at 10% and 30% reach
 

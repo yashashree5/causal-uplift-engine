@@ -7,7 +7,7 @@
 | CausalPFN vs CHAUN | [CHAUN notebook](retailhero_chaun_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-chaun.md) |
 | CausalPFN vs KANITE | [KANITE notebook](retailhero_kanite_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-kanite.md) |
 
-Each notebook starts with the configurations selected at 10% and 30% SMS reach. Each comparison reports CausalPFN Baseline and uses the best augmented CausalPFN as the reference. All four read published aggregate tables and run on CPU. The PTONet and CHAUN notebooks retain their original study analyses after the two-budget results.
+Each notebook opens with the completed five-seed results at 10% and 30% SMS reach, followed by the earlier study. Each comparison reports CausalPFN Baseline and uses the best augmented CausalPFN as the reference. The notebooks run on CPU. Their timing tables show the devices used for the original fits. The four-model notebook also shows the two Qwen workloads timed separately. [Five-seed fit records](../reports/x5-comparison/five-seed-fits.csv) · [Five-seed selections](../reports/x5-comparison/five-seed-selected.csv) · [Shared Qwen costs](../reports/README.md#shared-qwen-costs)
 
 To explore a notebook locally, run these commands from the repository root and select **Run All Cells**.
 

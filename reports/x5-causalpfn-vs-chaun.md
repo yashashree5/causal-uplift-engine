@@ -9,7 +9,7 @@ Both models completed 80 fits across the same 16 configurations and five seeds. 
 | 10% | B | 69.48 | CD | 100.03 | +30.55 [−0.002, +59.89] |
 | 30% | D | 56.05 | Original | 54.24 | −1.82 [−16.22, +12.71] |
 
-CausalPFN ran on GPU for 5.643 summed fit-hours and CHAUN ran on CPU for 1.178 summed fit-hours. [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_chaun_vs_causalpfn.ipynb)
+Across 80 fits per model, CausalPFN took 5 h 38 m 35 s on GPU and CHAUN took 1 h 10 m 41 s on CPU. About 63% of CausalPFN’s runtime went to scoring customers against the training context. CHAUN used prepared tabular inputs on CPU. Its 10% policy, CD, uses the shared Qwen uplift feature. Its 30% policy, Original, uses the six baseline fields. Feature construction and the standalone Qwen benchmark are timed separately. [Shared Qwen costs](README.md#shared-qwen-costs) · [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_chaun_vs_causalpfn.ipynb)
 
 ## Original study results
 

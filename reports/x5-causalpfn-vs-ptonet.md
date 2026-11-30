@@ -9,7 +9,7 @@ Both models completed 80 fits across the same 16 configurations and five seeds. 
 | 10% | B | 69.48 | BD | 75.45 | +5.97 [−24.19, +34.49] |
 | 30% | D | 56.05 | AB | 51.44 | −4.61 [−20.02, +9.80] |
 
-CausalPFN ran on GPU for 5.643 summed fit-hours and PTONet ran on CPU for 0.653 summed fit-hours. [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb)
+Across 80 fits per model, CausalPFN took 5 h 38 m 35 s on GPU and PTONet took 39 m 13 s on CPU. About 63% of CausalPFN’s runtime went to scoring customers against the training context. PTONet used prepared tabular inputs on CPU. Its selected policies, BD at 10% reach and AB at 30%, both run without the Qwen uplift feature. Feature construction and the standalone Qwen benchmark are timed separately. [Shared Qwen costs](README.md#shared-qwen-costs) · [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb)
 
 ## Original study results
 

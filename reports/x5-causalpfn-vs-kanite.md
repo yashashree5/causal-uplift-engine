@@ -9,7 +9,7 @@ Both models completed 80 fits across the same 16 configurations and five seeds. 
 | 10% | B | 69.48 | BC | 76.36 | +6.88 [−23.75, +35.73] |
 | 30% | D | 56.05 | AB | 47.33 | −8.73 [−24.49, +6.44] |
 
-CausalPFN ran on GPU for 5.643 summed fit-hours and KANITE ran on GPU for 0.017 summed fit-hours. [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb)
+Across 80 fits per model, CausalPFN took 5 h 38 m 35 s on GPU and KANITE took 1 m 03 s on GPU. About 63% of CausalPFN’s runtime went to scoring customers against the training context. KANITE timed its GPU fits after preparing the spline inputs once per configuration. Its 10% policy, BC, uses the shared Qwen uplift feature. Its 30% policy, AB, uses the history encoder and TabPFN. Feature construction and the standalone Qwen benchmark are timed separately. [Shared Qwen costs](README.md#shared-qwen-costs) · [Seeds, hardware and timing scope](README.md#fit-coverage-hardware-and-time) · [Five-seed scores and intervals](x5-comparison/five-seed-selected.csv) · [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb)
 
 ## Original study results
 
