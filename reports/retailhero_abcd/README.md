@@ -1,6 +1,8 @@
 # X5 RetailHero SMS uplift results
 
-Explore the configuration scores, budget profiles and paired comparisons in the [ABCD results notebook](../../notebooks/retailhero_abcd_analysis.ipynb).
+The [CHAUN extension](chaun/REPORT.md) reports the five-seed evaluation at 10% SMS reach. The [comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb) includes all four SMS budgets.
+
+Explore the configuration scores, budget profiles and paired comparisons in the [ABCD results notebook](../../notebooks/retailhero_ptonet_vs_causalpfn.ipynb).
 
 A frozen Qwen3 8B estimates the SMS effect directly from each customer's purchase history. The follow-up evaluates its ranking alongside the baseline and all four components for both PTONet and CausalPFN. [Standalone LLM comparison](DIRECT_LLM.md)
 

@@ -58,6 +58,20 @@ python experiments/retailhero_abcd/schedule.py full --components A B C D
 
 The scheduler writes local feature banks, model files, predictions and timings under `outputs/retailhero_abcd/`. See the [experiment protocol](PROTOCOL.md) for the fold rules, feature dimensions and distinction between C and D.
 
+## Five-seed CHAUN experiment
+
+The [executed comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb) reads the committed aggregate tables on CPU. Model fitting uses the prepared X5 splits, the archived full-cohort feature banks and policy locks, PyTorch, filelock, NumPy and scikit-learn. Evaluation also uses Numba, pandas and scikit-uplift. Run these commands from the project root with the prepared study inputs under `outputs/`.
+
+```console
+python experiments/retailhero_abcd/chaun.py --pilot
+python experiments/retailhero_abcd/chaun.py
+python experiments/retailhero_abcd/chaun_report.py --study-root .
+```
+
+With the analysis dependencies installed, the last command refreshes the aggregate tables, Markdown report, executed notebook and HTML export. Set `--study-root` to the checkout holding the prepared outputs and frozen Direct LLM predictions. Omit the flag to render from the committed tables alone.
+
+The pilot runs Original with seed 82718. The full command verifies completed cells before resuming. Results from the archived run retain their original code and roster identities. A fresh fit with this checkout uses its own registration.
+
 ## Standalone direct-prompt Qwen benchmark
 
 Use the prepared X5 history archive and the local frozen Qwen3 8B NF4 checkpoint listed above. Inference requires a CUDA device and the Qwen environment. It uses one prompt per evaluation customer, writes verified batches under `outputs/retailhero_direct_llm/`, and resumes a partial run using the same registration. The evaluator needs NumPy, SciPy, Numba and scikit-uplift in the host environment. It reads the completed direct predictions, the original study’s locked predictions under `outputs/retailhero_abcd/full/`, and the evaluation outcomes in `outputs/retailhero_removal/test_labels.npz`. [Benchmark method and results](../../reports/retailhero_abcd/DIRECT_LLM.md)

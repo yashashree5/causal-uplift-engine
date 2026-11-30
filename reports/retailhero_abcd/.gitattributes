@@ -1,3 +1,8 @@
 # Preserve the byte-level hashes published with the direct Qwen experiment.
 direct-llm-*.csv -text whitespace=cr-at-eol
 direct-llm-registration.json -text whitespace=cr-at-eol
+# Preserve the published checksums in chaun/results.json on all platforms.
+chaun/REPORT.md -text whitespace=cr-at-eol
+chaun/comparisons.csv -text whitespace=cr-at-eol
+chaun/decision-table.csv -text whitespace=cr-at-eol
+chaun/seed-policies.csv -text whitespace=cr-at-eol
