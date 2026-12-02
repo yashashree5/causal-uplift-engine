@@ -6,6 +6,7 @@ wandb/
 *.npy
 *.npz
 *.csv
+!reports/x5-comparison/*.csv
 !reports/retailhero_abcd/budget-changes.csv
 !reports/retailhero_abcd/validation-10pct.csv
 !reports/retailhero_abcd/validation-20pct.csv
@@ -13,6 +14,7 @@ wandb/
 !reports/retailhero_abcd/matched-seed-scores.csv
 !reports/retailhero_abcd/matched-seed-progress.csv
 !reports/retailhero_abcd/chaun/*.csv
+!reports/retailhero_abcd/kanite/*.csv
 !reports/retailhero_abcd/chaun/notebook-tables/*.csv
 *.csv.gz
 

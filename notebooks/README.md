@@ -1,16 +1,52 @@
-# RetailHero ABCD results notebook
+# X5 RetailHero notebooks
 
-The [CHAUN versus CausalPFN notebook](retailhero_chaun_vs_causalpfn.ipynb) and [HTML report](retailhero_chaun_vs_causalpfn.html) compare five-seed CHAUN policies with CausalPFN and show the available seed-matched comparisons. Run `python experiments/retailhero_abcd/chaun_report.py` from the repository root to regenerate both alongside the Markdown report from the same published tables.
+Start with the [model summary](retailhero_model_summary.ipynb). It asks which customer ranking to use for an SMS campaign and covers the latest run for PTONet, CHAUN and CausalPFN, and for KANITE, which was fitted in the same design afterwards. The four models share 131,835 customers in five held-out folds and a separate test cohort of 40,008 customers. PTONet, CHAUN and KANITE use ten equally weighted training seeds for each of eight configurations: Original and every combination of purchase history (A), the TabPFN uplift estimate (B) and the Qwen3 8B score (C). The notebooks run on CPU from the published tables.
 
-Open [the executed notebook](retailhero_ptonet_vs_causalpfn.ipynb) to compare CausalPFN and PTONet across all 16 core configurations and the 10%, 20%, 30% and 50% SMS budgets. The saved figures and tables can be viewed directly on GitHub.
+In the latest run, PTONet and CHAUN were refit with one loss-based checkpoint rule, CausalPFN was added as a third model with the same configurations, and eight preregistered Qini claims were tested on the 40,008 separate customers. None was confirmed. KANITE was not part of the preregistered study. It was fitted afterwards with the same folds, seeds, configurations and checkpoint rule, and its results are descriptive. [Preregistration](../reports/x5-comparison/stable-preregistration.json) · [Test claims](../reports/x5-comparison/stable-test-claims.csv)
 
-Sections 1–2 give the multi-budget overview. Starting in section 3, reach-specific results default to 10%. The direct Qwen comparison near the end shows how a frozen Qwen3 8B ranks the same 40,008 customers at the selected budget. Its table includes the baseline and all four components for both hosts, the standalone LoRA score, and random targeting. The chart shows the difference from each of those six policies at the default 10% budget, with paired 95% confidence intervals. [Direct LLM protocol and results](../reports/retailhero_abcd/DIRECT_LLM.md).
+| Notebook | What it answers |
+|---|---|
+| [Model summary](retailhero_model_summary.ipynb) | How large is each model's gain over the CausalPFN baseline, measured six ways, which additions qualify out of fold, and does checkpoint tuning predict held-out yield? |
+| [PTONet analysis](retailhero_ptonet_vs_causalpfn.ipynb) | Does PTONet beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [CHAUN analysis](retailhero_chaun_vs_causalpfn.ipynb) | Does CHAUN beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [KANITE analysis](retailhero_kanite_vs_causalpfn.ipynb) | Does KANITE, refit in the latest run's design, beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [CausalPFN with added features](retailhero_causalpfn_augmented_vs_causalpfn.ipynb) | Do purchase history, the TabPFN estimate or the Qwen3 8B score improve on CausalPFN with the six Original fields, on test, across customer groups and campaign sizes, and on all 171,843 customers pooled? |
 
-To run it locally, use Python 3.10 or newer and run these commands from the repository root.
+The four model notebooks have the same sections. Each opens with the model's configurations against CausalPFN Original on test, reads the comparison by campaign size, training seed, customer group and swapped customers, pools all 171,843 customers, and ends with the out-of-fold selection, the contribution of each feature block and the checkpoints.
+
+## How the published tables are produced
+
+Every notebook reads the tables under `reports/x5-comparison/` whose names start with `stable-`. Run these from the repository root after the fits.
+
+| Script | What it does |
+|---|---|
+| `experiments/retailhero_abcd/stable_baseline.py` | Computes the further views of each policy's gain over CausalPFN Original from the locked test predictions: by reach, by training seed and among the customers only one ranking targets. It also scores the direct Qwen3 8B prompt and the Qwen3 8B score used alone. |
+| `experiments/retailhero_abcd/stable_pooled.py` | Computes the post hoc pooled comparison of every policy with the baseline on all 171,843 customers. |
+| `experiments/retailhero_abcd/stable_kanite.py` and `stable_kanite_scores.py` | Fit KANITE in the study's design and score it with the same code and resamples. |
+| `experiments/retailhero_abcd/stable_chaun_tune_loss.py` and `stable_chaun_tune_loss_scores.py` | Refit the published CHAUN fits with the checkpoint loss computed on all tuning customers and compare the result with the published CHAUN scores. A sensitivity check; the notebooks keep the preregistered run. New fits need neither script: `stable_hosts.py` and `stable_confirm.py` use that loss by default, and `--published-rule` keeps the study's chunked loss. |
+| `experiments/retailhero_abcd/stable_reported.py` | Names the configurations that are reported and recalculates the out-of-fold selection bounds over them. |
+| `experiments/retailhero_abcd/stable_report.py` and `stable_kanite_scores.py --publish-only` | Publish the tables for the reported configurations. |
+
+The views by reach, seed and swapped customers and the pooled comparison are descriptive and were not preregistered.
+
+To explore the notebooks locally, install the analysis dependencies and start JupyterLab from the repository root.
 
 ```sh
 python -m pip install -e ".[analysis]"
-python -m jupyterlab notebooks/retailhero_ptonet_vs_causalpfn.ipynb
+python -m jupyterlab notebooks
 ```
 
-Select **Run All Cells** to refresh the analysis from the [published summaries](../reports/retailhero_abcd/README.md) on CPU. Set `REACH` near the top to choose the SMS budget. For individual budget profiles, choose `BUDGET_HOST` and `BUDGET_CONFIGS` in the budget comparison section. The `EXPORT` cell saves PNGs and CSVs under `reports/retailhero_abcd/notebook-exports/`.
+## Archived notebooks
+
+These cover studies that the latest run superseded. They are kept as they were and are not re-executed.
+
+| Notebook | What it holds |
+|---|---|
+| [Earlier studies summary](archive/retailhero_earlier_studies_summary.ipynb) | The earlier ten-seed study, the KANITE and CausalPFN benchmark and the direct Qwen3 8B prompt. |
+| [PTONet earlier studies](archive/retailhero_ptonet_earlier_studies.ipynb) | The PTONet notebook as it stood on 1 December, with the earlier ten-seed and five-seed studies. |
+| [CHAUN earlier studies](archive/retailhero_chaun_earlier_studies.ipynb) | The CHAUN notebook as it stood on 1 December, with the earlier ten-seed and five-seed studies. |
+| [KANITE five-seed benchmark](archive/retailhero_kanite_five_seed_benchmark.ipynb) | KANITE and CausalPFN in KANITE's earlier five-seed study on the 40,008 evaluation customers. |
+
+## Data and benchmark notebooks
+
+The [RetailHero data exploration](../eda/x5_eda.ipynb) covers the raw tables, treatment assignment and purchase outcomes. The [Criteo](archive/baseline_criteo.ipynb) and [Hillstrom](archive/baseline_hillstrom.ipynb) notebooks reproduce CausalPFN benchmarks on those datasets.

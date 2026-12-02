@@ -1,0 +1,91 @@
+{
+  "rule": {
+    "criterion": "lowest tune-split value of the host's own training loss",
+    "max_epochs": 50,
+    "patience": 10,
+    "loss_chunk": 4096,
+    "PTONet": {
+      "lr": 0.01,
+      "batch": 512,
+      "optimizer": "Adam"
+    },
+    "CHAUN": {
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch": 256,
+      "optimizer": "Adam",
+      "width": 64
+    },
+    "diagnostic_reaches": [
+      0.1,
+      0.3
+    ]
+  },
+  "seeds": [
+    82718,
+    20261123,
+    20261124,
+    20261125,
+    20261126,
+    20261127,
+    20261128,
+    20261129,
+    20261130,
+    20261201
+  ],
+  "caveat": "An earlier study in this repository evaluated these configurations on the same 40,008 test customers, so this cohort is not pristine. No fit, checkpoint or selection in the stable study used it.",
+  "reported": [
+    "Original",
+    "A",
+    "B",
+    "C",
+    "AB",
+    "AC",
+    "BC",
+    "ABC"
+  ],
+  "sources": {
+    "scoring/configuration_scores.csv": "f068de8a44c844c768ecf510f5ffaab8042d219c7c7b6541b40793e36ae6c67e",
+    "scoring/versus_causalpfn.csv": "5e5f2c6e03d0951b5644779a8789fe56a64d47142c3fb1c87a5f809ce2502c71",
+    "scoring/seed_scores.csv": "d2e5331de083dfa103403d32b3f67fd240022aa8fb83312b2bab05d06fa5ec19",
+    "scoring/mean_of_seeds.csv": "90aca7d63645eab88cccfcafef0d874da36757c6251cbeb60b3ea235637bd9ea",
+    "scoring/fold_scores.csv": "a73ceb75039ca16b681a406975f8ca67781a4fa65e20ffc308cf940496e59ffc",
+    "scoring/complete.json": "64245fece59df99bb4067ab4f87a8b799763c42c18129afb2b02b41eea89b620",
+    "corrected_rescored/seed_scores.csv": "67f0775c49da183d94eca3f6f143fa8416c5857924877d880999643ae9a62a4e",
+    "corrected_rescored/mean_of_seeds.csv": "c3412862f15f263f373b3adbc99f80e8e92242775ed53ed48a10d196b30d364d",
+    "confirm/results/claims.csv": "8666fb8d86428a58e6fe58cbb9f95a4ce6809ca42db11ca190e03b27c9d80963",
+    "confirm/results/test_scores.csv": "f9aaf426612325bcdeaa0564d8500e4433a877d0c2a82ef8e4417f18e0154e52",
+    "confirm/results/complete.json": "a4fda0f359dcd19e68bab7489b912b00fa4995b156df549d92e802343165fd22",
+    "confirm/preregistration.json": "446e3dde56125ba4c497a062c81c0e1b9e6539d59dd4a9e1dd67b376e65ed80e",
+    "design.json": "7e480b7ef407428b3ae2f9ba66873925e37577d6b7cf9632e487132faf8c6a04",
+    "confirm/baseline_views/reach.csv": "5e181edfb460cb728819c8e78154e03965a8ed8c9e0cd69abf12c99901535570",
+    "confirm/baseline_views/share_ahead.csv": "a5ecdaef9ea142311ceb0663a4398f6143f37b1247e8bb593633e1c84efb9f6f",
+    "confirm/baseline_views/seeds.csv": "2a48d01c7ff798da07bac1fe324c6240e738c420239547db7f9795ef4469846a",
+    "confirm/baseline_views/swaps.csv": "25e310e53d4f8dc3256436ca289bd1bddfcf11117e98512b7e1554a2f45f55fa",
+    "confirm/baseline_views/llm_alone.csv": "5a1bf9fcf8eb3667d14b612adb7f578b0ec5f5a1654054a0bdfb7b7b6e4a52cf",
+    "confirm/baseline_views/complete.json": "ddb3a0cb530c0ba51d2c508fe85fe24e609bef5d23ee7aced58ed476eedf708f",
+    "pooled/versus_causalpfn.csv": "d3341bb8ba0ee027d056d1ca60f7ca237989e7508905a4bbb2571d27cd40e851",
+    "pooled/complete.json": "d1697840b8a3916ce0daa4064cf7f271220a0eeaa78ffda0f9e7a83c988ff6b4",
+    "reported/configuration_scores.csv": "4cdf4512e961cc74b2acd32e36ab7ee7590176b4604f2eaedd1c2493ea0c45b6",
+    "reported/versus_causalpfn.csv": "8b4f103f337b1a175acf78347dfb34bcf4e697cdbe284fc9b96b61433889b984",
+    "reported/complete.json": "b68f2b53576054db87edd2544c08d3d787448930e06da56fe8fcfa9b4b6a3d82"
+  },
+  "published": {
+    "stable-oof-scores.csv": "4cdf4512e961cc74b2acd32e36ab7ee7590176b4604f2eaedd1c2493ea0c45b6",
+    "stable-oof-versus-causalpfn.csv": "8b4f103f337b1a175acf78347dfb34bcf4e697cdbe284fc9b96b61433889b984",
+    "stable-oof-seed-scores.csv": "644e640a69e4126384bf9812504543babbc291728ab4a575870b63fb25bea9e3",
+    "stable-oof-mean-of-seeds.csv": "b4a92e8cf18632fc797c762d1aa1675cb05173a17d721c0cb9269eafb406b9c5",
+    "stable-fits.csv": "bd7caaea64f0df8de474ebea4a054887aa757fd7faf13eb774017f5362fda5cb",
+    "stable-oof-reach-diagnostics.csv": "6f3459fcffa9a61e7e1ead8439e1374c19da14abe81a9a2ff926a88df781a53d",
+    "stable-oof-fold-versus-causalpfn.csv": "720d99c1914eaae855afbe686cd1de0dca24412522eddb882713e28d604cf783",
+    "stable-test-reach-versus-causalpfn.csv": "3e4e5ca35438fc81ab3a57e02639eceabb5f1dfd65b4903aad260b1b302ee6dd",
+    "stable-test-share-ahead.csv": "f65a17027d812740e6083975adb28555e8b22d5242dce46064141effb195e69f",
+    "stable-test-seed-versus-causalpfn.csv": "4b91775beedfb456da948ac92c25b8bedb47a8ef43fc4c41a454b877adeda61e",
+    "stable-test-swaps-versus-causalpfn.csv": "e6f9d6876e6bcdf88312cb7089697255b66d88748c47b58f923a4875c82d0107",
+    "stable-test-llm-alone-scores.csv": "5a1bf9fcf8eb3667d14b612adb7f578b0ec5f5a1654054a0bdfb7b7b6e4a52cf",
+    "stable-pooled-versus-causalpfn.csv": "d0167324a9fe2ee7e1c317c1f25091c7871543a106e5cb446883d0932fb500b4",
+    "stable-test-claims.csv": "8666fb8d86428a58e6fe58cbb9f95a4ce6809ca42db11ca190e03b27c9d80963",
+    "stable-test-scores.csv": "d88585e9082531506ef88cfd845c2d2ddfe7c12e29585c2e82d53bb1091d2292",
+    "stable-preregistration.json": "178fb08dc9c913ab6474ffcc0470798a6a5dfea10d466c36bcc1f662171e1d71"
+  }
+}

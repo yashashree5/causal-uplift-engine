@@ -1,0 +1,39 @@
+{
+  "reps": 5000,
+  "reproduced_out_of_fold": 96,
+  "reproduced_test": 6,
+  "fits": 960,
+  "fits_with_another_epoch": 7,
+  "reported": [
+    "Original",
+    "A",
+    "B",
+    "C",
+    "AB",
+    "AC",
+    "BC",
+    "ABC"
+  ],
+  "reported_fits": 480,
+  "reported_fits_with_another_epoch": 3,
+  "design_sha256": "2dea27a775f2dc5f812ed0603ceee7c46d26ca5e82314671042b619c68cfd559",
+  "note": "Sensitivity check. The preregistered run keeps its locked CHAUN predictions.",
+  "files": {
+    "oof_scores.csv": "ce10c09b76f31b3c031943d752b3b5e9a5c8ecc832be4f170856fbc2fef2cde7",
+    "oof_versus_causalpfn.csv": "8badfb30fba238f0899b3b18335bfe023b71a57c35da8a0338cd713a9039e126",
+    "oof_seed_scores.csv": "f9855aff190c1cb64ced733645d2a8355011b1c9f9653eb56493d710dfabfc43",
+    "oof_fold_versus_causalpfn.csv": "f2b4503d07f04ece780e5d5d58a9c8385db6ae97acbd1c0724088724477ce246",
+    "test_scores.csv": "9d14fdeb2c80b7a58669e8b283bdb11295ef017b7d554e84f603ee172d59c64b",
+    "reach.csv": "12869c7b31bd68471fd3105532f9c98e79b030bcfbaa1291afa0290a69de3236",
+    "share_ahead.csv": "f705db4d5eca84550d73107054d74871f6b541af084cd85bd7685ec95c6b3170",
+    "seeds.csv": "56c26bfbcf262fe222e28b256ed4a660c2c7e3bbe3fa5b05301ee924f9b85cbb",
+    "swaps.csv": "cc3ad6861ffe1cbe368e1010c56c2fcb9d44d2f6d55d521850b361b4cb69c55b",
+    "pooled.csv": "3eaff0887f153361ec839f173dcff2c366a0175518757a763ba0de864e005d53",
+    "fits.csv": "d5f4992020d1d2f921f9d572e8eef4fe8492369432df5c0dd3222aca63c5c14e",
+    "comparison.csv": "f2b1e82494ab2eadf945d0fbfb4040a12da9158bba903bcb2e35645b09765ad8"
+  },
+  "published": {
+    "stable-chaun-whole-tune-fits.csv": "d5f4992020d1d2f921f9d572e8eef4fe8492369432df5c0dd3222aca63c5c14e",
+    "stable-chaun-whole-tune-comparison.csv": "f2b1e82494ab2eadf945d0fbfb4040a12da9158bba903bcb2e35645b09765ad8"
+  }
+}

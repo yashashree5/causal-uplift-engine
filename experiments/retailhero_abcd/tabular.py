@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
-DEPS = Path(__file__).resolve().parents[2] / "outputs/retailhero_abcd/dependencies"
+DEPS = Path(os.environ.get("X5_TABPFN_DEPS", Path(__file__).resolve().parents[2] / "outputs/retailhero_abcd/dependencies"))
 sys.path[:0] = [str(p) for p in (DEPS / "tabpfn", DEPS / "extras", *sorted(DEPS.glob("extra[0-9]*")))]
 os.environ["SKB_DATA_DIRECTORY"] = str(DEPS / "skrub_data")
 os.environ["MPLCONFIGDIR"] = str(DEPS / "matplotlib_config")
@@ -123,17 +123,18 @@ def dr_fit(classifier, train, permitted, query, ids, folder, seed):
                        model_sha256=digest, inner=fit_logs)
 
 
-def run(name, probe):
+def run(name, probe, *, data=None, output=OUT, lane=gpu_lane):
     import torch
     from tabpfn import TabPFNClassifier
 
     torch.set_num_threads(1)
     checked(MODEL, DIGEST)
     sources = {str(p): sha(p) for p in (HERE / "tabular.py", HERE / "run.py", HERE / "design.json")}
-    data = cohort(name)
+    if data is None:
+        data = cohort(name)
     train = data["train"]
     folds = train["fold"]
-    folder = OUT / name / ("probes/B" if probe else "features/B")
+    folder = output / name / ("probes/B" if probe else "features/B")
     complete = folder / "complete.json"
     if complete.exists():
         meta = read(complete)
@@ -145,7 +146,7 @@ def run(name, probe):
                     checkpoint=MODEL.name, tabpfn_version="10.0.0", context_budget=CONTEXT, estimators=1,
                     batch=BATCH, fit_mode="fit_with_cache",
                     sampling="seeded within each arm, stratified by purchase")
-    with gpu_lane(f"{name}/B/{'probe' if probe else 'bank'}"):
+    with lane(f"{name}/B/{'probe' if probe else 'bank'}"):
         if probe:
             fit = np.flatnonzero((folds != 0) & (train["t"] == 1))
             held = np.flatnonzero(folds == 0)[:1024]

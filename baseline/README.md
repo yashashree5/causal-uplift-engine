@@ -9,8 +9,8 @@ Runs **Hillstrom** and **Criteo** uplift benchmarks using the folds, comparison 
 
 ## Run the notebooks
 
-- [Hillstrom notebook](../notebooks/baseline_hillstrom.ipynb) runs both email arms. It can download the original Hillstrom archive or read a verified copy supplied through `HILLSTROM_DATA`.
-- [Criteo notebook](../notebooks/baseline_criteo.ipynb) runs the **50,000-row v2.1** benchmark. Save the [official v2.1 archive](https://huggingface.co/datasets/criteo/criteo-uplift/blob/main/criteo-research-uplift-v2.1.csv.gz) as `data/criteo-v21-source/criteo.csv.gz`, or set `CRITEO_V21_DATA_DIR` to the folder containing `criteo.csv.gz`.
+- [Hillstrom notebook](../notebooks/archive/baseline_hillstrom.ipynb) runs both email arms. It can download the original Hillstrom archive or read a verified copy supplied through `HILLSTROM_DATA`.
+- [Criteo notebook](../notebooks/archive/baseline_criteo.ipynb) runs the **50,000-row v2.1** benchmark. Save the [official v2.1 archive](https://huggingface.co/datasets/criteo/criteo-uplift/blob/main/criteo-research-uplift-v2.1.csv.gz) as `data/criteo-v21-source/criteo.csv.gz`, or set `CRITEO_V21_DATA_DIR` to the folder containing `criteo.csv.gz`.
 
 Both notebooks show the fold log, Qini comparison, and curves. Set `CAUSALPFN_CHECKPOINT` to use a local copy of the published checkpoint.
 

@@ -20,7 +20,7 @@ Scores are incremental buyers per 1,000 SMS sent. At 10% reach, Qwen had its lar
 
 ![Chart of six direct-Qwen differences at 30% reach. Each paired 95% interval crosses zero.](figures/direct_llm_paired_gains_30pct.png)
 
-**What Qwen actually answered.** Its most likely answer was **+2 percentage points for all 40,008 customers**. Using that answer alone ties everyone, so breaking ties at random yields 33.24 at every budget. The probabilities Qwen assigned to the nine answers produced 40,008 distinct weighted scores, ranging from −4.41 to +1.69 percentage points (median −0.83). The direct Qwen row above evaluates that probability-based ranking. [Score distribution and tie check](direct-llm-evaluation.json)
+**What Qwen actually answered.** Its most likely answer was **+2 percentage points for all 40,008 customers**. Using that answer alone ties everyone. Giving each tied customer the same inclusion probability produces the random-targeting reference of 33.24 at every budget. The probabilities Qwen assigned to the nine answers produced 40,008 distinct weighted scores, ranging from −4.41 to +1.69 percentage points (median −0.83). The direct Qwen row above evaluates that probability-based ranking. [Score distribution and tie check](direct-llm-evaluation.json)
 
 **Compute.** One prompt per customer took 59.63 minutes on one RTX 4080 SUPER, or 89.42 seconds per 1,000 customers, including prompt construction, tokenization and forward passes. This excludes checkpoint loading, verification and CPU evaluation. [Inference record](direct-llm-run.json)
 
@@ -28,7 +28,7 @@ Scores are incremental buyers per 1,000 SMS sent. At 10% reach, Qwen had its lar
 
 Xu et al. include a standalone **LLM** benchmark that prompts a language model to predict the conditional average treatment effect (CATE) from a textualized profile. Their main **CURL** method uses a causal host and LLM embeddings for selected customers. We adapted the standalone benchmark to the X5 randomized SMS campaign. The model, profile, prompt and numerical scale below are choices for X5. [CURL, Appendix A.2](https://arxiv.org/html/2607.26599v1#A1.SS2)
 
-The original X5 study also recorded **standalone C**. It uses a Qwen3 8B LoRA adapter trained on observed purchases, prompts separately under SMS and no SMS, and ranks by the difference between those two forecasts. At 30% reach, the frozen direct prompt scored 3.47 higher than standalone C (paired 95% interval −15.51 to +21.28). [Earlier standalone evaluation](REPORT.md#standalone-feature-diagnostics)
+The original X5 study also recorded **standalone C**. It uses a Qwen3 8B LoRA adapter trained on observed purchases, prompts separately under SMS and no SMS, and ranks by the difference between those two forecasts. At 30% reach, the frozen direct prompt scored 3.47 higher than standalone C (paired 95% interval −15.51 to +21.28). [Paired direct-prompt differences](direct-llm-contrasts.csv)
 
 ## How one customer gets a score
 

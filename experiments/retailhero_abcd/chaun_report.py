@@ -1,4 +1,4 @@
-"""Render the CHAUN Markdown report, notebook and HTML from the saved aggregate tables."""
+"""Render the CHAUN Markdown report and notebook from the saved aggregate tables."""
 
 import argparse
 import json
@@ -153,6 +153,8 @@ def render_markdown(directory):
         "\n\n".join(
             [
                 "# X5 RetailHero CHAUN versus CausalPFN",
+                "This report covers the 40,008-customer evaluation of CHAUN and the archived CausalPFN policies. "
+                "[Evaluation metadata](results.json)",
                 sections["same_inputs"],
                 sections["planned"],
                 planned_table,
@@ -194,7 +196,8 @@ def render_markdown(directory):
                 "centered bootstrap p-values with the plus-one correction and Holm adjustment.",
                 "A adds purchase history, B the TabPFN uplift estimate, C the Qwen uplift "
                 "estimate, and D four fixed formulas. "
-                "The model uses nominal IPS. Training seeds were " + ", ".join(map(str, cfg.SEEDS)) + ".",
+                "The model uses nominal IPS. Training used Seeds 1–5. "
+                "[Seed labels](../../README.md#training-seed-labels)",
                 "[Decision table](decision-table.csv) · [Seed scores](seed-policies.csv) · "
                 "[Seed-matched differences](explicit-seed-host-comparisons.csv) · [Archived "
                 "ABCD report](../REPORT.md) · "
@@ -209,7 +212,6 @@ def render_markdown(directory):
 def refresh(study_root=None):
     import nbformat
     from nbclient import NotebookClient
-    from nbconvert import HTMLExporter
 
     if study_root is not None:
         subprocess.run(
@@ -230,16 +232,14 @@ def refresh(study_root=None):
     ).execute(
         env={**os.environ, "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")}
     )
-    html, _ = HTMLExporter().from_notebook_node(notebook)
     with TemporaryDirectory(dir=ROOT) as tmp:
         tmp = Path(tmp)
         for dest, content in [
             (directory / "REPORT.md", report),
             (path, nbformat.writes(notebook) + "\n"),
-            (path.with_suffix(".html"), "\n".join(line.rstrip() for line in html.splitlines()) + "\n"),
         ]:
             (tmp / dest.name).write_text(content, encoding="utf-8", newline="\n")
-        for dest in (directory / "REPORT.md", path, path.with_suffix(".html")):
+        for dest in (directory / "REPORT.md", path):
             (tmp / dest.name).replace(dest)
 
 

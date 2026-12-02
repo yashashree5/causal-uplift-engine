@@ -1,0 +1,475 @@
+import base64
+import hashlib
+import io
+import json
+import re
+from pathlib import Path
+from xml.etree import ElementTree
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from experiments.retailhero_abcd.chaun_config import CORE, REACHES, SEEDS
+
+plt = pytest.importorskip("matplotlib.pyplot")
+Image = pytest.importorskip("PIL.Image")
+from experiments.retailhero_abcd import stable_reported as reported  # noqa: E402
+from experiments.retailhero_abcd.corrected_figures import fold_gain_figure, seed_gain_figure  # noqa: E402
+from experiments.retailhero_abcd.notebook_grid import seed_panels  # noqa: E402
+from experiments.retailhero_abcd.stable_reported import REPORTED  # noqa: E402
+
+DATA = Path(__file__).resolve().parents[1] / "reports/x5-comparison"
+
+
+@pytest.mark.parametrize("reach", [0.10, 0.30])
+def test_corrected_heatmaps_show_all_ten_seed_gains_and_published_means(reach):
+    folds = pd.read_csv(DATA / "corrected-oof-ten-seed-fold-scores.csv")
+    scores = pd.read_csv(DATA / "corrected-oof-ten-seed-scores.csv")
+    figure = seed_gain_figure(folds, reach)
+    try:
+        for host, axis in zip(("PTONet", "CHAUN"), figure.axes, strict=True):
+            rows = folds[(folds.host == host) & (folds.reach == reach)]
+            cap = scores[(scores.host == host) & (scores.reach == reach)].set_index("configuration")
+            yields = rows.pivot(index=["fold", "seed"], columns="configuration", values="oof_yield")
+            gains = yields.sub(yields["Original"], axis="index")
+            weights = rows[rows.configuration == "Original"].set_index(["fold", "seed"]).customers
+            totals = gains.mul(weights, axis="index").groupby("seed").sum()
+            per_seed = totals.div(weights.groupby("seed").sum(), axis="index")
+            expected = per_seed.loc[range(1, 11), list(CORE)].to_numpy().T
+            values = axis.images[0].get_array()
+            assert values.shape == (16, 11)
+            assert not np.ma.getmaskarray(values).any()
+            assert np.isfinite(values).all() and len(axis.texts) == 16 * 11
+            np.testing.assert_allclose(values[:, :10], expected, atol=1e-10)
+            np.testing.assert_allclose(values[:, 10], expected.mean(axis=1), atol=1e-10)
+            np.testing.assert_allclose(values[:, 10], cap.loc[list(CORE), "gain"], atol=1e-10)
+            assert [tick.get_text() for tick in axis.get_xticklabels()] == [
+                *[f"Seed {seed}" for seed in range(1, 11)], "Mean"
+            ]
+    finally:
+        plt.close(figure)
+
+
+def test_ten_seed_heatmap_rejects_an_incomplete_grid():
+    folds = pd.read_csv(DATA / "corrected-oof-ten-seed-fold-scores.csv")
+    with pytest.raises(ValueError, match="complete scores"):
+        seed_gain_figure(folds.iloc[1:], 0.1)
+    with pytest.raises(ValueError, match="10 seeds"):
+        seed_gain_figure(folds[folds.seed.le(5)], 0.1)
+
+
+def test_summary_publishes_corrected_selection_and_both_seed_heatmaps():
+    notebook = DATA.parents[1] / "notebooks/archive/retailhero_earlier_studies_summary.ipynb"
+    cells = [cell for cell in json.loads(notebook.read_bytes())["cells"] if cell["cell_type"] == "code"]
+    report_figures = {
+        "selection_figure": ["corrected-oof-selection.png"],
+        "seed_gain_figure": ["corrected-oof-seed-gains-10pct.png", "corrected-oof-seed-gains-30pct.png"],
+    }
+    for function_name, filenames in report_figures.items():
+        plot_cells = [cell for cell in cells if f"{function_name}(" in "".join(cell["source"])]
+        outputs = [output.get("data", {}) for cell in plot_cells for output in cell["outputs"]]
+        images = [base64.b64decode("".join(data["image/png"])) for data in outputs if "image/png" in data]
+        assert len(set(images)) == len(filenames)
+        for image, filename in zip(images, filenames, strict=True):
+            assert (DATA / "figures" / filename).read_bytes() == image, f"Refresh {filename}"
+
+
+@pytest.mark.parametrize("reach", REACHES)
+def test_published_seed_panels_show_every_paired_gain(reach):
+    scores = pd.read_csv(DATA / "five-seed-scores.csv")
+    models = ["CausalPFN", "PTONet", "CHAUN", "KANITE"]
+    figure = seed_panels(scores, models, reach)
+    try:
+        for model, axis in zip(models, figure.axes, strict=True):
+            rows = scores[(scores.model == model) & (scores.reach == reach)]
+            wide = rows.pivot(index="configuration", columns="seed", values="evaluation")
+            gains = wide.loc[list(CORE), list(SEEDS)] - wide.loc["Original", list(SEEDS)]
+            expected = np.column_stack([gains, gains.mean(axis=1)])
+            np.testing.assert_allclose(axis.images[0].get_array(), expected)
+            assert [tick.get_text() for tick in axis.get_xticklabels()] == [
+                "Seed 1", "Seed 2", "Seed 3", "Seed 4", "Seed 5", "Mean"
+            ]
+            assert [tick.get_text() for tick in axis.get_yticklabels()] == list(CORE)
+            assert len(axis.texts) == 16 * 6
+    finally:
+        plt.close(figure)
+
+
+def test_incomplete_seed_archive_cannot_render_a_partial_grid():
+    scores = pd.read_csv(DATA / "five-seed-scores.csv")
+    first = scores.iloc[0]
+    with pytest.raises(ValueError, match="all five seeds"):
+        seed_panels(scores.iloc[1:], [first.model], first.reach)
+
+
+def host_notebook(host, archived=False):
+    """A model's current notebook, or the archived snapshot that holds its earlier studies."""
+    name = f"archive/retailhero_{host.lower()}_earlier_studies" if archived else (
+        f"retailhero_{host.lower()}_vs_causalpfn")
+    return json.loads((DATA.parents[1] / f"notebooks/{name}.ipynb").read_bytes())["cells"]
+
+
+def displayed_rows(cells, required_columns):
+    """Read the decision table using its columns, allowing other analysis tables alongside it."""
+    for cell in cells:
+        for output in cell.get("outputs", []):
+            html = "".join(output.get("data", {}).get("text/html", ""))
+            for markup in re.findall(r"<table\b.*?</table>", html, flags=re.DOTALL):
+                table = ElementTree.fromstring(markup)
+                columns = {header.text for header in table.findall(".//thead//th")}
+                if required_columns <= columns:
+                    return table.findall("tbody/tr")
+    pytest.fail(f"No displayed table contains columns {sorted(required_columns)}")
+
+
+def csv_sources(cells):
+    code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+    return {Path(name).name for name in re.findall(r'"([\w./-]+\.csv)"', code)}
+
+
+@pytest.mark.parametrize("notebook", [
+    "retailhero_ptonet_vs_causalpfn", "retailhero_chaun_vs_causalpfn",
+    "retailhero_kanite_vs_causalpfn", "retailhero_model_summary",
+    "retailhero_causalpfn_augmented_vs_causalpfn", "archive/retailhero_earlier_studies_summary",
+    "archive/retailhero_kanite_five_seed_benchmark", "archive/retailhero_ptonet_earlier_studies",
+    "archive/retailhero_chaun_earlier_studies",
+])
+def test_figures_are_distinct_within_each_executed_notebook(notebook):
+    cells = json.loads((DATA.parents[1] / "notebooks" / f"{notebook}.ipynb").read_bytes())["cells"]
+    seen = {}
+    for number, cell in enumerate(cells, start=1):
+        for output in cell.get("outputs", []):
+            assert output["output_type"] != "error", f"Error output in cell {number}"
+            encoded = output.get("data", {}).get("image/png")
+            if encoded:
+                with Image.open(io.BytesIO(base64.b64decode("".join(encoded)))) as image:
+                    pixels = image.convert("RGBA")
+                    key = (pixels.size, hashlib.sha256(pixels.tobytes()).digest())
+                assert key not in seen, f"Figure repeated in cells {seen.get(key)} and {number}"
+                seen[key] = number
+    assert seen, "The executed notebook must include its analysis figures"
+
+
+def test_model_summary_reads_only_the_latest_run():
+    cells = json.loads((DATA.parents[1] / "notebooks/retailhero_model_summary.ipynb").read_bytes())["cells"]
+    sources = csv_sources(cells)
+    # The checkpoint figure repeats the earlier rule in grey beside the latest run.
+    latest = sources - {"corrected-oof-ten-seed-reach-diagnostics.csv"}
+    assert latest and all(name.startswith("stable-") for name in latest), sorted(sources)
+    code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+    assert "corrected_figures" not in code and "notebook_grid" not in code and "five-seed" not in code
+
+
+def test_causalpfn_notebook_reads_only_the_latest_run():
+    path = DATA.parents[1] / "notebooks/retailhero_causalpfn_augmented_vs_causalpfn.ipynb"
+    cells = json.loads(path.read_bytes())["cells"]
+    sources = csv_sources(cells)
+    assert len(sources) >= 8 and all(name.startswith("stable-") for name in sources), sorted(sources)
+    headings = [line for cell in cells if cell["cell_type"] == "markdown"
+                for line in "".join(cell["source"]).splitlines() if line.startswith("## ")]
+    assert len(headings) >= 9
+
+
+@pytest.mark.parametrize("host", ["PTONet", "CHAUN"])
+def test_host_notebooks_follow_the_baseline_section_with_every_view(host):
+    cells = host_notebook(host)
+    ids = [cell["id"] for cell in cells]
+    views = ["base-views", "base-reach", "base-seeds", "base-cohorts", "base-swaps", "base-pooled"]
+    start = ids.index("baseline-transfer") + 1
+    assert ids[start:start + 2 * len(views)] == [name for view in views for name in (f"{view}-text", view)]
+    for view in views:
+        cell = cells[ids.index(view)]
+        assert cell["outputs"] and all(output["output_type"] == "display_data" for output in cell["outputs"])
+    pooled = pd.read_csv(DATA / "stable-pooled-versus-causalpfn.csv")
+    original = pooled[pooled.host.eq(host) & pooled.configuration.eq("Original")]
+    row = original[original.measure.eq("yield_10")].iloc[0]
+    text = "".join(cells[ids.index("base-pooled-text")]["source"])
+    interval = f"{row.customer_low:+.2f} to {row.customer_high:+.2f}".replace("-", "−")
+    assert f"{row.gain:+.1f}" in text and interval in text
+
+
+def test_published_latest_run_tables_hold_only_the_reported_configurations():
+    assert REPORTED == ("Original", "A", "B", "C", "AB", "AC", "BC", "ABC")
+    tables = sorted(DATA.glob("stable-*.csv"))
+    assert len(tables) >= 25
+    for path in tables:
+        table = pd.read_csv(path)
+        for column in ("configuration", "reference"):
+            if column in table.columns:
+                assert not table[column].isin(set(CORE) - set(REPORTED)).any(), f"{path.name} {column}"
+    # The simultaneous bounds cover the seven reported additions of each model and measure.
+    for name, hosts in (("stable-oof-scores.csv", 3), ("stable-kanite-oof-scores.csv", 1)):
+        scores = pd.read_csv(DATA / name)
+        assert len(scores) == 2 * hosts * 3 * len(REPORTED)
+        assert scores.groupby(["bootstrap", "host", "measure"]).critical.nunique().eq(1).all()
+        bound = scores.gain - scores.critical * scores.gain_se
+        np.testing.assert_allclose(scores.simultaneous_lower, bound, rtol=0, atol=1e-9)
+        assert scores.eligible.eq(scores.configuration.eq("Original") | (scores.simultaneous_lower > 0)).all()
+        assert scores.groupby(["bootstrap", "host", "measure"]).selected.sum().eq(1).all()
+
+
+def test_recalculated_tables_are_checked_against_the_run_folders_they_were_given(tmp_path):
+    study, kanite = tmp_path / "study", tmp_path / "kanite"
+    saved = reported.saved_tables(study, kanite)
+    assert {path.relative_to(tmp_path).parts[0] for path in saved.values()} == {"study", "kanite"}
+    for name, path in saved.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(f"saved {name}\n".encode())
+        (study / "reported").mkdir(exist_ok=True)
+        (study / "reported" / name).write_bytes(f"recalculated {name}\n".encode())
+    record = dict(reported=list(REPORTED), sources={name: reported.sha(path) for name, path in saved.items()},
+                  files={name: reported.sha(study / "reported" / name) for name in saved})
+    (study / "reported/complete.json").write_text(json.dumps(record), encoding="utf-8")
+    for name in saved:
+        assert reported.reported_table(name, study, kanite) == study / "reported" / name
+    # Another KANITE run holds other scores, so its recalculated tables are refused. The study's own tables
+    # do not depend on the KANITE run and are still accepted. No default folder is read.
+    other = tmp_path / "other"
+    for path in reported.saved_tables(study, other).values():
+        if other in path.parents:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"other scores\n")
+    table = "configuration_scores.csv"
+    assert reported.reported_table(table, study, other) == study / "reported" / table
+    with pytest.raises(ValueError, match="recalculated from other scores"):
+        reported.reported_table("kanite_oof_scores.csv", study, other)
+    (study / "reported/versus_causalpfn.csv").write_bytes(b"edited\n")
+    with pytest.raises(ValueError, match="changed after it was recalculated"):
+        reported.reported_table("versus_causalpfn.csv", study, kanite)
+
+
+def test_published_tables_keep_lf_line_endings_and_their_recorded_hashes():
+    attributes = (DATA.parents[1] / ".gitattributes").read_text(encoding="utf-8").split("\n")
+    assert "reports/x5-comparison/*.csv text eol=lf" in attributes
+    assert "reports/x5-comparison/*.json text eol=lf" in attributes
+    files = sorted([*DATA.glob("*.csv"), *DATA.glob("*.json")])
+    assert len(files) >= 60
+    for path in files:
+        assert b"\r" not in path.read_bytes(), f"{path.name} has CR line endings"
+    manifest = json.loads((DATA / "stable-kanite-manifest.json").read_bytes())
+    assert len(manifest["published"]) == 11
+    for name, digest in manifest["published"].items():
+        assert hashlib.sha256((DATA / name).read_bytes()).hexdigest() == digest, name
+    for manifest_name, count in (("stable-manifest.json", 16), ("stable-chaun-whole-tune-manifest.json", 2)):
+        manifest = json.loads((DATA / manifest_name).read_bytes())
+        assert len(manifest["published"]) == count
+        for name, digest in manifest["published"].items():
+            assert hashlib.sha256((DATA / name).read_bytes()).hexdigest() == digest, name
+
+
+def test_chaun_checkpoint_loss_check_reproduces_every_fit_and_leaves_test_results_unchanged():
+    fits = pd.read_csv(DATA / "stable-chaun-whole-tune-fits.csv")
+    assert fits.groupby("stage").size().to_dict() == {"confirm": 80, "oof": 400}
+    assert fits.retraced.all()
+    changed = fits[fits.epoch_changed]
+    assert changed.epoch_changed.sum() == 3 and changed.stage.eq("oof").all()
+    assert (fits.study_epoch.ne(fits.whole_split_epoch) == fits.epoch_changed).all()
+    table = pd.read_csv(DATA / "stable-chaun-whole-tune-comparison.csv")
+    assert len(table) == 3 * 3 * len(REPORTED) and set(table.configuration) == set(REPORTED)
+    change = table.gain_whole_split - table.gain_published
+    np.testing.assert_allclose(table.gain_change, change, rtol=0, atol=1e-12)
+    # The published column repeats the published tables.
+    pooled = pd.read_csv(DATA / "stable-pooled-versus-causalpfn.csv")
+    pooled = pooled[pooled.host.eq("CHAUN")].set_index(["configuration", "measure"], verify_integrity=True)
+    ours = table[table.stage.eq("Pooled")].set_index(["configuration", "measure"], verify_integrity=True)
+    for published, column in (("gain", "gain_published"), ("joint_low", "joint_low_published"),
+                              ("customer_high", "customer_high_published")):
+        np.testing.assert_allclose(ours[column], pooled[published].reindex(ours.index), rtol=0, atol=1e-9)
+    # Only the configurations with a changed fit move, and never on the test customers.
+    moved = table[table.gain_change.abs() > 1e-9]
+    assert set(moved.configuration) == set(changed.configuration) == {"Original", "BC"}
+    assert not moved.stage.eq("Test").any()
+    same = table[~table.configuration.isin(moved.configuration) | table.stage.eq("Test")]
+    for column in ("joint_low", "joint_high", "customer_low", "customer_high"):
+        ours, theirs = same[f"{column}_whole_split"], same[f"{column}_published"]
+        np.testing.assert_allclose(ours, theirs, rtol=0, atol=1e-9)
+
+
+def test_kanite_tables_use_the_study_baseline_and_combine_like_the_other_models():
+    keys = ["configuration", "measure"]
+    baseline = pd.read_csv(DATA / "stable-test-scores.csv")
+    baseline = baseline[baseline.reference_host.eq("CausalPFN") & baseline.reference.eq("Original")]
+    reference = baseline.groupby("measure").reference_value.first()
+    test = pd.read_csv(DATA / "stable-kanite-test-scores.csv")
+    assert set(test.host) == {"KANITE"} and len(test) == 2 * len(REPORTED) * 3
+    against = test[test.reference_host.eq("CausalPFN")].set_index(keys, verify_integrity=True)
+    expected = against.index.get_level_values("measure").map(reference)
+    np.testing.assert_allclose(against.reference_value, expected, rtol=0, atol=1e-9)
+    reach = pd.read_csv(DATA / "stable-kanite-test-reach-versus-causalpfn.csv")
+    reach = reach[reach.host.eq("KANITE")]
+    averaged = reach.groupby("configuration").buyers_gain.mean()
+    qini = against.xs("qini", level="measure").gain.reindex(averaged.index)
+    np.testing.assert_allclose(averaged, qini, rtol=0, atol=1e-9)
+    seeds = pd.read_csv(DATA / "stable-kanite-test-seed-versus-causalpfn.csv")
+    ahead = seeds[seeds.gain > 0].groupby(keys).size().reindex(against.index, fill_value=0)
+    assert ahead.eq(against.seeds_better).all()
+    pooled = pd.read_csv(DATA / "stable-kanite-pooled-versus-causalpfn.csv")
+    pooled = pooled.set_index(keys, verify_integrity=True)
+    np.testing.assert_allclose(pooled.test_gain, against.gain.reindex(pooled.index), rtol=0, atol=1e-9)
+    versus = pd.read_csv(DATA / "stable-kanite-oof-versus-causalpfn.csv")
+    versus = versus[versus.bootstrap.eq("joint")].set_index(keys, verify_integrity=True)
+    np.testing.assert_allclose(pooled.out_of_fold_gain, versus.gain.reindex(pooled.index), rtol=0, atol=1e-9)
+    weights = np.array([131835, 40008]) / 171843
+    combined = weights[0] * pooled.out_of_fold_gain + weights[1] * pooled.test_gain
+    np.testing.assert_allclose(pooled.gain, combined, rtol=0, atol=1e-9)
+    own = pd.read_csv(DATA / "stable-kanite-oof-scores.csv")
+    # Selection follows the joint bootstrap. The customer-only bootstrap is a sensitivity view, and there one
+    # addition clears zero at 30% reach once the adjustment covers the seven reported additions.
+    chosen = own[own.selected].set_index(["bootstrap", "measure"], verify_integrity=True).configuration
+    assert chosen.xs("joint").eq("Original").all()
+    assert chosen.xs("customer").to_dict() == {"yield_10": "Original", "yield_30": "ABC", "qini": "Original"}
+    fits = pd.read_csv(DATA / "stable-kanite-fits.csv")
+    assert fits.groupby("stage").size().to_dict() == {"confirm": 80, "oof": 400}
+    assert fits.epochs_run.le(50).all()
+
+
+def test_kanite_notebook_reads_only_the_latest_run():
+    path = DATA.parents[1] / "notebooks/retailhero_kanite_vs_causalpfn.ipynb"
+    cells = json.loads(path.read_bytes())["cells"]
+    sources = csv_sources(cells)
+    assert len(sources) >= 10 and all(name.startswith("stable-") for name in sources), sorted(sources)
+    code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+    assert 'HOST = "KANITE"' in code and "read_table" in code and "five-seed" not in code
+
+
+def test_baseline_views_agree_with_the_published_test_scores():
+    scores = pd.read_csv(DATA / "stable-test-scores.csv")
+    scores = scores[scores.reference_host.eq("CausalPFN") & scores.reference.eq("Original")]
+    scores = scores.set_index(["host", "configuration", "measure"], verify_integrity=True)
+    reach = pd.read_csv(DATA / "stable-test-reach-versus-causalpfn.csv")
+    assert len(reach) == 26 * 100  # 24 host configurations and the two Qwen-alone rankings.
+    # A policy's gain in incremental buyers, averaged over every reach, is its Qini gain.
+    qini = scores.xs("qini", level="measure").gain
+    averaged = reach.groupby(["host", "configuration"]).buyers_gain.mean().reindex(qini.index)
+    np.testing.assert_allclose(averaged, qini, rtol=0, atol=1e-9)
+    for percent, measure in ((10, "yield_10"), (30, "yield_30")):
+        published = scores.xs(measure, level="measure")
+        at = reach[reach.reach.eq(percent)].set_index(["host", "configuration"], verify_integrity=True)
+        at = at.reindex(published.index)
+        np.testing.assert_allclose(at.yield_gain, published.gain, rtol=0, atol=1e-9)
+        np.testing.assert_allclose(at.yield_gain_low, published.customer_low, rtol=0, atol=1e-9)
+        np.testing.assert_allclose(at.yield_gain_high, published.customer_high, rtol=0, atol=1e-9)
+    seeds = pd.read_csv(DATA / "stable-test-seed-versus-causalpfn.csv")
+    ahead = seeds[seeds.gain > 0].groupby(["host", "configuration", "measure"]).size()
+    expected = scores.loc[scores.index.get_level_values("host") != "CausalPFN", "seeds_better"]
+    assert ahead.reindex(expected.index, fill_value=0).eq(expected).all()
+    swaps = pd.read_csv(DATA / "stable-test-swaps-versus-causalpfn.csv")
+    assert len(swaps) == 25 * 5 and swaps.usable_draws.eq(5000).all()
+    folds = pd.read_csv(DATA / "stable-oof-fold-versus-causalpfn.csv")
+    assert len(folds) == 23 * 5 * 3 and folds.customers.eq(26367).all()
+
+
+def test_qwen_alone_scores_match_the_direct_llm_benchmark_and_the_reach_table():
+    alone = pd.read_csv(DATA / "stable-test-llm-alone-scores.csv")
+    assert set(alone.configuration) == {"Direct prompt", "Score C alone"} and len(alone) == 6
+    baseline = pd.read_csv(DATA / "stable-test-scores.csv")
+    baseline = baseline[baseline.reference_host.eq("CausalPFN") & baseline.reference.eq("Original")]
+    reference = baseline.groupby("measure").reference_value.first()
+    np.testing.assert_allclose(alone.reference_value, alone.measure.map(reference), rtol=0, atol=1e-9)
+    direct = alone[alone.configuration.eq("Direct prompt")].set_index("measure")
+    archived = pd.read_csv(DATA.parent / "retailhero_abcd/direct-llm-scores.csv")
+    archived = archived[archived.cohort.eq("full") & archived.policy.eq("direct_qwen")]
+    archived = archived.set_index("reach").value
+    np.testing.assert_allclose([direct.at["yield_10", "value"], direct.at["yield_30", "value"]],
+                               [archived[0.1], archived[0.3]], rtol=0, atol=1e-9)
+    reach = pd.read_csv(DATA / "stable-test-reach-versus-causalpfn.csv")
+    curve = reach[reach.host.eq("Qwen3 8B") & reach.configuration.eq("Direct prompt")]
+    np.testing.assert_allclose(curve.buyers_gain.mean(), direct.at["qini", "gain"], rtol=0, atol=1e-9)
+
+
+def test_pooled_comparison_combines_the_published_stages_by_customer_count():
+    pooled = pd.read_csv(DATA / "stable-pooled-versus-causalpfn.csv")
+    assert len(pooled) == 23 * 3
+    keys = ["host", "configuration", "measure"]
+    pooled = pooled.set_index(keys, verify_integrity=True)
+    test = pd.read_csv(DATA / "stable-test-scores.csv")
+    test = test[test.reference_host.eq("CausalPFN") & test.reference.eq("Original")].set_index(keys)
+    np.testing.assert_allclose(pooled.test_gain, test.gain.reindex(pooled.index), rtol=0, atol=1e-9)
+    versus = pd.read_csv(DATA / "stable-oof-versus-causalpfn.csv")
+    own = pd.read_csv(DATA / "stable-oof-scores.csv")
+    additions = own[own.bootstrap.eq("joint") & own.host.eq("CausalPFN") & own.configuration.ne("Original")]
+    oof = pd.concat([versus[versus.bootstrap.eq("joint")], additions])
+    out_of_fold = oof.set_index(keys).gain.reindex(pooled.index)
+    np.testing.assert_allclose(pooled.out_of_fold_gain, out_of_fold, rtol=0, atol=1e-9)
+    weights = np.array([131835, 40008]) / 171843
+    combined = weights[0] * pooled.out_of_fold_gain + weights[1] * pooled.test_gain
+    np.testing.assert_allclose(pooled.gain, combined, rtol=0, atol=1e-9)
+    chaun = pooled.loc[("CHAUN", "Original")]
+    assert chaun.at["yield_10", "customer_low"] > 0 and chaun.at["qini", "joint_low"] < 0
+    assert (chaun.seeds_better == 10).all()
+
+
+@pytest.mark.parametrize("host", ["PTONet", "CHAUN"])
+def test_current_host_choices_and_matched_fold_gains(host):
+    summary = pd.read_csv(DATA / "corrected-oof-ten-seed-scores.csv")
+    summary = summary[summary.host.eq(host)]
+    folds = pd.read_csv(DATA / "corrected-oof-ten-seed-fold-scores.csv")
+    additions = summary[summary.configuration.ne("Original")]
+    top = additions.loc[additions.groupby("reach").gain.idxmax()].set_index("reach")
+    selected = summary[summary.selected].set_index("reach", verify_integrity=True)
+    cells = host_notebook(host, archived=True)
+    needed = {"corrected-oof-ten-seed-scores.csv", "corrected-oof-ten-seed-fold-scores.csv"}
+    assert needed <= csv_sources(cells)
+    table_rows = displayed_rows(cells, {"Selected policy", "Top addition", "Adjusted 95% lower bound"})
+    fold_plots = [c for c in cells if "fold_gain_figure(" in "".join(c["source"])]
+    assert any("image/png" in o.get("data", {}) for cell in fold_plots for o in cell.get("outputs", []))
+    figure = fold_gain_figure(folds, host, top.configuration)
+    try:
+        for reach, row, axis in zip((0.1, 0.3), table_rows, figure.axes, strict=True):
+            assert row.findtext("th") == f"{reach:.0%}"
+            choice, value, addition, gain, bound = [cell.text for cell in row.findall("td")]
+            assert choice == selected.at[reach, "configuration"]
+            assert addition == top.at[reach, "configuration"]
+            np.testing.assert_allclose(
+                [float(value), float(gain), float(bound)],
+                [selected.at[reach, "oof_yield"], top.at[reach, "gain"], top.at[reach, "simultaneous_lower"]],
+                atol=0.005,
+            )
+            rows = folds[folds.host.eq(host) & folds.reach.eq(reach)]
+            cube = rows.pivot(index=["fold", "seed"], columns="configuration", values="oof_yield")
+            gains = (cube[addition] - cube["Original"]).unstack("seed")
+            plotted = {series.get_label(): series for series in axis.collections}
+            for seed in range(1, 11):
+                points = plotted[f"Seed {seed}"].get_offsets()
+                np.testing.assert_array_equal(np.rint(points[:, 0]), gains.index)
+                np.testing.assert_allclose(points[:, 1], gains[seed])
+            bars = plotted["Ten-seed mean"].get_segments()
+            np.testing.assert_allclose([segment[0, 1] for segment in bars], gains.mean(axis=1))
+    finally:
+        plt.close(figure)
+
+
+def test_kanite_view_reports_the_two_models_on_the_matched_evaluation_cohort():
+    archived = DATA.parents[1] / "notebooks/archive/retailhero_kanite_five_seed_benchmark.ipynb"
+    cells = json.loads(archived.read_bytes())["cells"]
+    assert {"five-seed-selected.csv", "five-seed-ranges.csv"} <= csv_sources(cells)
+    policies = pd.read_csv(DATA / "five-seed-selected.csv")
+    policies = policies[policies.host.isin(["CausalPFN", "KANITE"])]
+    ranges = pd.read_csv(DATA / "five-seed-ranges.csv").set_index(["model", "configuration", "reach"])
+    rows = displayed_rows(cells, {"Validation", "Evaluation", "Seed range on evaluation"})
+    for row, policy in zip(rows, policies.itertuples(), strict=True):
+        inputs, validation, evaluation, seed_range = [cell.text for cell in row.findall("td")]
+        headings = [cell.text for cell in row.findall("th")]
+        assert headings[-1] == policy.selection and inputs == policy.config
+        np.testing.assert_allclose(
+            [float(validation), float(evaluation)], [policy.validation, policy.evaluation], atol=0.005
+        )
+        limits = ranges.loc[(policy.host, policy.config, policy.reach)]
+        assert seed_range == f"{limits.seed_min:.2f} to {limits.seed_max:.2f}"
+
+
+def test_report_charts_are_the_ones_the_model_summary_executed():
+    from experiments.retailhero_abcd.comparison_figures import STABLE_FIGURES
+
+    notebook = DATA.parents[1] / "notebooks/retailhero_model_summary.ipynb"
+    cells = {cell["id"]: cell for cell in json.loads(notebook.read_bytes())["cells"]}
+    report = (DATA.parent / "README.md").read_text(encoding="utf-8")
+    for cell_id, name in STABLE_FIGURES.items():
+        outputs = [output.get("data", {}) for output in cells[cell_id]["outputs"]]
+        encoded = next(data["image/png"] for data in outputs if "image/png" in data)
+        assert (DATA / "figures" / name).read_bytes() == base64.b64decode("".join(encoded)), f"Refresh {name}"
+        assert f"x5-comparison/figures/{name}" in report
+    links = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", report)
+    assert links and all((DATA.parent / link).exists() for link in links if not link.startswith("http"))
+

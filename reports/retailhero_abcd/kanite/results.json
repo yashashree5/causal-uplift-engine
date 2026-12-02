@@ -1,0 +1,165 @@
+{
+  "design": {
+    "model": "KANITE-MMD for binary purchase",
+    "configs": [
+      "Original",
+      "A",
+      "B",
+      "C",
+      "D",
+      "AB",
+      "AC",
+      "AD",
+      "BC",
+      "BD",
+      "CD",
+      "ABC",
+      "ABD",
+      "ACD",
+      "BCD",
+      "ABCD"
+    ],
+    "seeds": [
+      20261123,
+      20261124,
+      20261125
+    ],
+    "primary": 0.3,
+    "reaches": [
+      0.1,
+      0.2,
+      0.3,
+      0.5
+    ],
+    "epochs": 32,
+    "patience": 7,
+    "batch": 8192,
+    "optimizer": "Adam, lr=0.003",
+    "architecture": "inputs -> 16 -> 8 -> two sigmoid spline heads",
+    "preprocessing": "train mean and SD, tanh(z / 2)",
+    "kernel": "(1 + dot / width)^2",
+    "mmd_weight": 0.1,
+    "selection": "highest validation buyers/1000 at 30%, earliest tied epoch",
+    "torch": "2.3.1+cu121",
+    "device": "cuda",
+    "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+    "lock_sha256": "0fd01be213479ab016e6940c5f70176b4f99f9a5e099a8e143f2be4e456b1128",
+    "labels_sha256": "cb297824ff0df5139b85a2f4e29f57cc2a5f211a58689d3475462b0abd0f3178",
+    "prepared_sha256": "eecfc23af22f45053ccbd0d2ef4549165aa19762846317ebbfc54073d464f539",
+    "features": {
+      "A": "6bf147565054dbfbe2e758d03971b017c7618eda32f439478d50faba79e12a8b",
+      "B": "837ce7fdd061f07558a803c79f33b03122756a9dd51c701b124b918f57747c5b",
+      "C": "b59917dfb118fa5b40d1899cf06dbf4115d788fbcbce6f9918ba1c63f6914e75"
+    },
+    "roster": {
+      "train": "a2f714f250293b153281ac5865c1210a5f91fd087206066032edd861703b7158",
+      "validation": "f6c53e0e8e7bf61c414fec4bb8bccb0aa51782c0ff5fcffd3694638ca1136f84",
+      "test": "7bf7ee6cebdf98f7e1745f4ead0f4079d629e0b9283fe28b30c7509dac0b8ed6"
+    },
+    "sources": {
+      "kanite.py": "4386b1970b1d01780621f268bfdccc70dfaf1fb9663d849b303a546d69e0e312",
+      "kanite_model.py": "a3c089f8e6e9975e04d2e88da56ba7d666337f6b3193a214143f0adc6f4cb058",
+      "configurations.py": "ca0a3d7cb6e0913e79a456fffda45451821b627a2fc961636a2a9321944a7ead",
+      "run.py": "0f21fda2a6140420460c4c00009b7913f016165236eb0636e6722c9fbef7ea88",
+      "design.json": "6458b6fbdb2fc1495a8e607bce2f4f5130abc190a265899784ace346f8459cfb",
+      "programs.json": "1efbd67f51dc30590ef8e58e7110482ec0422caca91b190db25029b9224e9486"
+    }
+  },
+  "selected": "ABD",
+  "fit_count": 48,
+  "split": {
+    "train": 140027,
+    "validation": 20004,
+    "test": 40008
+  },
+  "policies_lock_sha256": "ba9c4d09a16970adb70120b10dbea81b02385169682444e4d19592098881b6ca",
+  "evaluator_sha256": "4905477220ed423de17c5279fd818e5962acfdf742a4362ffe474e4313e75988",
+  "historical_locks": {
+    "CausalPFN_PTONet": "0fd01be213479ab016e6940c5f70176b4f99f9a5e099a8e143f2be4e456b1128",
+    "CHAUN": "dfa3f8fd6c5dfa2b398ea25279218339d4dbe82c4de3f176581feef7eb00acde"
+  },
+  "bootstrap": {
+    "seed": 20261123,
+    "replicates": 5000
+  },
+  "primary": [
+    {
+      "model": "KANITE",
+      "config": "ABCD",
+      "reference": "KANITE",
+      "reference_config": "Original",
+      "reach": 0.3,
+      "gain": 0.14718511752115404,
+      "low_95": -11.483618767632924,
+      "high_95": 11.243024827915423,
+      "p_centered": 0.9806038792241552,
+      "p_holm_6": 1.0
+    },
+    {
+      "model": "KANITE",
+      "config": "D",
+      "reference": "KANITE",
+      "reference_config": "Original",
+      "reach": 0.3,
+      "gain": 2.6738036798130693,
+      "low_95": -7.3174323779997845,
+      "high_95": 12.353704818893506,
+      "p_centered": 0.610877824435113,
+      "p_holm_6": 1.0
+    },
+    {
+      "model": "KANITE",
+      "config": "ABCD",
+      "reference": "KANITE",
+      "reference_config": "ABC",
+      "reach": 0.3,
+      "gain": -2.7126269469411923,
+      "low_95": -12.256924100087705,
+      "high_95": 6.9897917444595885,
+      "p_centered": 0.5768846230753849,
+      "p_holm_6": 1.0
+    },
+    {
+      "model": "KANITE",
+      "config": "ABD",
+      "reference": "CausalPFN",
+      "reference_config": "Original",
+      "reach": 0.3,
+      "gain": 4.401865230326024,
+      "low_95": -12.349706149253725,
+      "high_95": 20.223312851655308,
+      "p_centered": 0.591881623675265,
+      "p_holm_6": 1.0
+    },
+    {
+      "model": "KANITE",
+      "config": "ABD",
+      "reference": "PTONet",
+      "reference_config": "A",
+      "reach": 0.3,
+      "gain": 2.4497701449320317,
+      "low_95": -7.039766567609568,
+      "high_95": 12.502934684375527,
+      "p_centered": 0.6326734653069386,
+      "p_holm_6": 1.0
+    },
+    {
+      "model": "KANITE",
+      "config": "ABD",
+      "reference": "CHAUN",
+      "reference_config": "CD",
+      "reach": 0.3,
+      "gain": -5.711787411026968,
+      "low_95": -17.2759118549176,
+      "high_95": 5.64495683380508,
+      "p_centered": 0.34393121375724856,
+      "p_holm_6": 1.0
+    }
+  ],
+  "tables_sha256": {
+    "grid.csv": "f2e4cecc59b55d2f78f0e6f39f1a6e13120de4fe28f8bf1771cfa612a886118d",
+    "paired-by-config.csv": "38c70f01ff115fee05f6b363898809f4b63bb29e54959e1910ff7b967d77e364",
+    "primary.csv": "26f23de4f8be4881baec670dde08c38017728600960a5c7331784be83b399e19",
+    "seeds.csv": "d22a2f757f588a8a2b3b01eda357cb190f6ad11277087d069121d0a449981ed0"
+  }
+}

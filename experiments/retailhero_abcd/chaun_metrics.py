@@ -41,11 +41,12 @@ def bootstrap_values(counts, rankings, treatment, outcome, limits):
     return result
 
 
-def draw_counts(t, seed):
+def draw_counts(t, seed, reps=REPS):
+    """Customer resamples within each arm. Draws come in sequence, so fewer draws are a prefix of more."""
     rng = np.random.default_rng(seed)
     arms = [np.flatnonzero(t == arm) for arm in (0, 1)]
-    counts = np.zeros((REPS, len(t)), dtype=np.uint8)
-    for replicate in range(REPS):
+    counts = np.zeros((reps, len(t)), dtype=np.uint8)
+    for replicate in range(reps):
         for ids in arms:
             weights = np.bincount(rng.integers(len(ids), size=len(ids)), minlength=len(ids))
             assert weights.max() < 256

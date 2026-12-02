@@ -1,5 +1,7 @@
 # X5 RetailHero CHAUN versus CausalPFN
 
+This report covers the 40,008-customer evaluation of CHAUN and the archived CausalPFN policies. [Evaluation metadata](results.json)
+
 ## Same inputs at 10% reach
 
 Values are incremental buyers per 1,000 SMS. CHAUN averages 5 fitted policies. Archived CausalPFN contributes one fitted policy per configuration.
@@ -25,7 +27,7 @@ Validation selected CHAUN CD. Its gain over archived original CausalPFN was **+5
 
 ## Seed-matched CausalPFN replication
 
-**43 of 80** seed-matched CausalPFN fits are available. **0 of 16** configurations have all 5 seed pairs. Each pair uses the same seed, inputs and evaluation customers.
+**80 of 80** seed-matched CausalPFN fits are available. **16 of 16** configurations have all 5 seed pairs. Each pair uses the same seed, inputs and evaluation customers.
 
 ## Shared Direct LLM benchmark
 
@@ -66,6 +68,6 @@ Archived PTONet A, selected at 30% validation reach, averaged 96.48 incremental 
 
 The 90 CHAUN fits used 140,027 training, 20,004 validation and 40,008 evaluation customers. Checkpoints maximized validation incremental buyers per 1,000 SMS at 10% reach. Configuration selection averaged validation policy values across seeds and excluded the formula controls. The published intervals condition on the fitted policies and use 5,000 common treatment-stratified customer resamples. The evaluation cohort was examined previously. Fit times include checkpoint replay. Checkpoint ties favor the earliest epoch. Predictions were locked before scoring. The secondary reaches are 20% and 30%. The 50% reach is exploratory. The planned contrasts use two-sided centered bootstrap p-values with the plus-one correction and Holm adjustment.
 
-A adds purchase history, B the TabPFN uplift estimate, C the Qwen uplift estimate, and D four fixed formulas. The model uses nominal IPS. Training seeds were 82718, 20261123, 20261124, 20261125, 20261126.
+A adds purchase history, B the TabPFN uplift estimate, C the Qwen uplift estimate, and D four fixed formulas. The model uses nominal IPS. Training used Seeds 1–5. [Seed labels](../../README.md#training-seed-labels)
 
 [Decision table](decision-table.csv) · [Seed scores](seed-policies.csv) · [Seed-matched differences](explicit-seed-host-comparisons.csv) · [Archived ABCD report](../REPORT.md) · [Experiment and reproduction instructions](../../../experiments/retailhero_abcd/README.md#five-seed-chaun-experiment)

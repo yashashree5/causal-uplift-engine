@@ -1,0 +1,47 @@
+{
+  "reps": 5000,
+  "out_of_fold_customers": 131835,
+  "test_customers": 40008,
+  "reproduced_out_of_fold": 96,
+  "reproduced_test": 9,
+  "design_sha256": "130ab093969663fb5685feb949558a068b6a8b5c68de53328bc186b2509276cf",
+  "stable_oof_scores_sha256": "f068de8a44c844c768ecf510f5ffaab8042d219c7c7b6541b40793e36ae6c67e",
+  "stable_test_scores_sha256": "f9aaf426612325bcdeaa0564d8500e4433a877d0c2a82ef8e4417f18e0154e52",
+  "note": "KANITE joined after the other models' test results were known. Not preregistered or adjusted.",
+  "files": {
+    "oof_scores.csv": "412ee0f158a2ed8d715063e71eb3f1e3d5067f74d1e9e435978282c9f3dc65d9",
+    "oof_versus_causalpfn.csv": "f33875a908acd82b5fff73f3bafae721ef1d505d1a52782e85c016038e6a9f07",
+    "oof_seed_scores.csv": "6259954b134c9b8a01b03e14b413479349ba3085394d85890a13ebdcc3357e22",
+    "oof_fold_versus_causalpfn.csv": "5a6a05dfd8901dc711fc3a3bcf4e84251ecb1113a2dacee864989babacaa0137",
+    "test_scores.csv": "37d6d63ac487a3a4232971b82b841db1ccadb882280be75880948dfca63a8e88",
+    "reach.csv": "67a24738cb387bf3c4b4f83ec07a8ad14fa6605aaa2dfd221a33a5c9de37f3d2",
+    "share_ahead.csv": "0677cd48d6490f4efa3c0f823bd3c58c69236f91ecc0ba8ea674a6a614572cd7",
+    "seeds.csv": "8b3d4046e2bf4daebe453ab29bf2b1a4f00b8150b4b0b803c54ca1518baa05de",
+    "swaps.csv": "8b6fb70f446eee763c1b183967747031772c90ae56f5ac330b38a6c59c1d7d85",
+    "fits.csv": "404218922b96cdc089972a55b8f5fc7f27518bbf7425242b53c51c86fbbf0318",
+    "pooled.csv": "dbd7381198e2ee34178a6f4bcee09f32529c0fd39bbdce235431e7d474b6a292"
+  },
+  "reported": [
+    "Original",
+    "A",
+    "B",
+    "C",
+    "AB",
+    "AC",
+    "BC",
+    "ABC"
+  ],
+  "published": {
+    "stable-kanite-oof-scores.csv": "00a9b274e27b0b28c819ccfb8f5062972e0f37d2727bcb276977137ffd8f7d95",
+    "stable-kanite-oof-versus-causalpfn.csv": "de0b8d3beac4df6f86efcd12a4ab4838b55ef55f09755daf94a369c1ff049902",
+    "stable-kanite-oof-seed-scores.csv": "3cdbf5560c160b5d6e4efc0b74dd2020bd10fc215c7b9b49656ab7cd4e856a1a",
+    "stable-kanite-oof-fold-versus-causalpfn.csv": "5d20a7faa56fba7bc17a2c56993759de7342e2d375d1ae04ad9d0e01593e13e6",
+    "stable-kanite-test-scores.csv": "2fa1d74a6e69ff00eb7a2ba912eccc9a68060fc86fe36fc09d995f3b34c9ab3c",
+    "stable-kanite-test-reach-versus-causalpfn.csv": "fdce9ac88005610c6558ea41842e67a03f36cc7483d9ef1ba8190162c72415e0",
+    "stable-kanite-test-share-ahead.csv": "6bc13a86c07486703cf96182bf27cdda2514efd2745b62ee8ddeb6e7470d0b16",
+    "stable-kanite-test-seed-versus-causalpfn.csv": "078920b3a571f838eda9f889b41b8901690e99eafdd3d788994376b73da2677c",
+    "stable-kanite-test-swaps-versus-causalpfn.csv": "554255c3a85ff9bd85848c5ede914b8ee09df390491551d13a70073654d78e90",
+    "stable-kanite-pooled-versus-causalpfn.csv": "ad5723d3aa2f064c6088e659de5e2bab1ef8dd1ff4d62cb3326a5047b8bdcb7d",
+    "stable-kanite-fits.csv": "51ec0b43fa5907442e961612443fbba4f0ca39b206ceb0856edecafc98f89585"
+  }
+}

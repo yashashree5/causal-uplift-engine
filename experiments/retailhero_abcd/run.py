@@ -81,12 +81,12 @@ def id_hash(ids):
     return hashlib.sha256("\n".join(ids.tolist()).encode("ascii")).hexdigest()
 
 
-def cohort(name):
-    manifest = read(PREPARED.with_name("data_manifest.json"))
-    checked(PREPARED, manifest["output_sha256"]["prepared.npz"])
-    archive = read(ROSTER.with_name("prepared.json"))
-    checked(ROSTER, next(d for p, d in archive["files"].items() if Path(p).name == ROSTER.name))
-    with np.load(PREPARED, allow_pickle=False) as data, np.load(ROSTER, allow_pickle=False) as roster:
+def cohort(name, *, prepared=PREPARED, roster_path=ROSTER):
+    manifest = read(prepared.with_name("data_manifest.json"))
+    checked(prepared, manifest["output_sha256"]["prepared.npz"])
+    archive = read(roster_path.with_name("prepared.json"))
+    checked(roster_path, next(d for p, d in archive["files"].items() if Path(p).name == roster_path.name))
+    with np.load(prepared, allow_pickle=False) as data, np.load(roster_path, allow_pickle=False) as roster:
         ids, x, t, y = (data[k] for k in ("client_id", "x", "t", "y"))
         indices = {k: data[k + "_index"] for k in PARTS}
         if name == "development":
@@ -107,8 +107,8 @@ def cohort(name):
     return result
 
 
-def component_bank(name, data, component):
-    folder = OUT / name / "features" / component
+def component_bank(name, data, component, *, bank_root=OUT):
+    folder = bank_root / name / "features" / component
     metadata = read(folder / "complete.json")
     for source, digest in metadata["sources"].items():
         checked(source, digest)

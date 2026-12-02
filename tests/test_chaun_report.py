@@ -1,4 +1,3 @@
-import json
 import shutil
 from pathlib import Path
 
@@ -12,20 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/retailhero_abcd/chaun"
 
 
-def test_published_views_share_the_current_results():
-    assert render_markdown(REPORT) == (REPORT / "REPORT.md").read_text(encoding="utf-8")
-    notebook = json.loads((ROOT / "notebooks/retailhero_chaun_vs_causalpfn.ipynb").read_bytes())
-    rendered = [
-        "".join(output["data"]["text/markdown"])
-        for cell in notebook["cells"]
-        for output in cell.get("outputs", [])
-        if "text/markdown" in output.get("data", {})
-    ]
-    sections = report_sections(REPORT)
-    for key in ("same_inputs", "planned", "coverage"):
-        assert sections[key] in rendered
-    assert rendered.index(sections["same_inputs"]) < rendered.index(sections["planned"])
-    assert rendered.count(sections["direct"].split("\n\n", 1)[1]) == 1
+def test_archive_report_reproduces_from_its_own_study():
+    report = (REPORT / "REPORT.md").read_text(encoding="utf-8")
+    assert render_markdown(REPORT) == report
+    for section in report_sections(REPORT).values():
+        assert report.count(section) == 1
 
 
 def test_seed_coverage_tracks_completed_pairs(tmp_path):

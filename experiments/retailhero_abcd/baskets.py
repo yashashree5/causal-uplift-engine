@@ -77,18 +77,19 @@ def prepare():
                          elapsed_seconds=perf_counter()-started))
 
 
-def run(name, probe):
+def run(name, probe, *, data=None, prepared=PREPARED, store=STORE, manifest=MANIFEST, output=OUT, lane=gpu_lane):
     import torch
     from torch import nn
 
     started = perf_counter()
-    data = cohort(name)
-    checked(STORE, read(MANIFEST)["baskets_sha256"])
-    with np.load(STORE, allow_pickle=False) as stored:
+    if data is None:
+        data = cohort(name)
+    checked(store, read(manifest)["baskets_sha256"])
+    with np.load(store, allow_pickle=False) as stored:
         ids, raw, lengths = (stored[k] for k in ("customer_id", "values", "length"))
     lookup = pd.Index(ids)
-    with np.load(PREPARED, allow_pickle=False) as prepared:
-        unlabeled = np.flatnonzero(~lookup.isin(prepared["client_id"]))
+    with np.load(prepared, allow_pickle=False) as labeled:
+        unlabeled = np.flatnonzero(~lookup.isin(labeled["client_id"]))
     split = {part: lookup.get_indexer(data[part]["id"]) for part in PARTS}
     assert all((ix >= 0).all() for ix in split.values())
     fit = split["train"][:2000] if probe else np.r_[split["train"], unlabeled]
@@ -120,9 +121,9 @@ def run(name, probe):
                                   is_causal=True)
             return self.bottleneck(hidden)
 
-    folder = OUT / name / ("probes/A" if probe else "features/A")
+    folder = output / name / ("probes/A" if probe else "features/A")
     complete = folder / "complete.json"
-    sources = {str(p): sha(p) for p in (HERE / "baskets.py", HERE / "run.py", MANIFEST, HERE / "design.json")}
+    sources = {str(p): sha(p) for p in (HERE / "baskets.py", HERE / "run.py", manifest, HERE / "design.json")}
     if complete.exists():
         record = read(complete)
         assert record["sources"] == sources and record["fit_id_hash"] == id_hash(ids[fit])
@@ -133,7 +134,7 @@ def run(name, probe):
     rng = np.random.default_rng(SEED)
     train = fit[lengths[fit] >= 2]
     score_rows = {"probe": fit} if probe else split
-    with gpu_lane(f"{name}/A/{'probe' if probe else 'bank'}"):
+    with lane(f"{name}/A/{'probe' if probe else 'bank'}"):
         torch.manual_seed(SEED)
         torch.set_float32_matmul_precision("high")
         torch.cuda.reset_peak_memory_stats()

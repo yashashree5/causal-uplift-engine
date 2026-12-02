@@ -1,4 +1,58 @@
-# X5 configurations for PTONet and CausalPFN
+# X5 RetailHero model experiments
+
+## Corrected five-fold selection for PTONet and CHAUN
+
+The corrected experiment selects a policy separately for each model at 10% and 30% SMS reach. It reserves 8,192 of the 140,027 original training customers to fit one Qwen3 8B adapter for component C. The other 131,835 customers form five equally sized outer folds, stratified by treatment and purchase. Within each fold, 89,647 customers train the host model, 15,821 tune the checkpoint and 26,367 provide the held-out predictions. The checkpoint budget is fixed at 30% for PTONet and 10% for CHAUN. The same checkpoint supplies scores at both policy reaches.
+
+Both models fit Original and all 15 feature combinations with the same ten training seeds in each of the five folds. The grid contains 1,600 fits. Features A and B are rebuilt within each fold. A also uses unlabeled basket histories. All folds share the reserved-customer adapter for C. Each configuration ranks customers within the held-out fold. Yield is the treatment-minus-control difference in purchase rates among those targeted, per 1,000 SMS. Fold yields are weighted by customer count and all ten seeds receive equal weight.
+
+At each model and reach, an addition qualifies when its one-sided 95% simultaneous lower bound on gain over Original exceeds zero. The bound adjusts for all 15 comparisons using 5,000 paired customer-bootstrap draws, stratified by treatment within each fold. The draws are shared across seeds and policies, and each draw averages all ten seeds. Selection takes the highest mean yield among the qualifying configurations and Original. The reported yield and selection use the same out-of-fold predictions. [Experiment report](../../reports/README.md) · [Choices and bounds](../../reports/x5-comparison/corrected-oof-ten-seed-scores.csv) · [Fold and seed results](../../reports/x5-comparison/corrected-oof-ten-seed-fold-scores.csv)
+
+### Reproducing the complete grid
+
+Run these commands from the repository root with the prepared customer cohort, basket and token archives, pinned model dependencies and local Qwen3 8B checkpoint. Use the feature environment for B and Qwen. The host fits, ranking diagnostics and bootstrap scorer use the CPU host environment with scikit-uplift installed. The runners reuse completed fits after checking their data, source, checkpoint and prediction hashes.
+
+```console
+python experiments/retailhero_abcd/corrected_inputs.py prepare --source PATH_TO_STUDY/outputs
+python experiments/retailhero_abcd/corrected_inputs.py A --source PATH_TO_STUDY/outputs
+python experiments/retailhero_abcd/corrected_inputs.py B --source PATH_TO_STUDY/outputs
+python experiments/retailhero_abcd/corrected_qwen.py --source PATH_TO_STUDY/outputs --model PATH_TO_QWEN3_8B_NF4
+python experiments/retailhero_abcd/corrected_hosts.py --workers 8 --wait-for-banks
+python experiments/retailhero_abcd/corrected_selection.py --wait-for-fits --threads 8
+python experiments/retailhero_abcd/corrected_seed_extension.py --workers 8
+python experiments/retailhero_abcd/corrected_seed_scores.py
+python experiments/retailhero_abcd/corrected_ten_seed_hosts.py --workers 16
+python experiments/retailhero_abcd/corrected_ten_seed_scores.py --wait-for-fits --threads 4 --publish-to reports/x5-comparison
+```
+
+The ten-seed runner verifies and reuses 800 fits in `outputs/retailhero_corrected_oof/` and 125 in `outputs/retailhero_corrected_oof_seed_extension/`. It trains the remaining 675 under the same registered procedure. The combined archive is `outputs/retailhero_corrected_oof_ten_seeds/`. Its fit manifest identifies all 1,600 records, and `selection/complete.json` records the hashes of the published tables.
+
+| Published table | Contents |
+|---|---|
+| [Configuration scores](../../reports/x5-comparison/corrected-oof-ten-seed-scores.csv) and [fold scores](../../reports/x5-comparison/corrected-oof-ten-seed-fold-scores.csv) | Selection at 10% and 30% reach and the 3,200 held-out fold scores underlying the means. |
+| [Individual seed yields and gains](../../reports/x5-comparison/corrected-oof-ten-seed-individual.csv) and [ten-seed summaries](../../reports/x5-comparison/corrected-oof-ten-seed-summary.csv) | Each seed’s gain over its own Original, plus mean yield, mean gain, seed standard deviation, range and number of positive seeds. |
+| [Yield by reach](../../reports/x5-comparison/corrected-oof-ten-seed-reach-diagnostics.csv) | Inner tuning and outer held-out yields for each host, configuration and seed. The 20% and 50% reaches are exploratory. |
+| [Ranking and fit time](../../reports/x5-comparison/corrected-oof-ten-seed-fit-diagnostics.csv) | Normalized Qini and uplift AUC computed within each held-out fold and weighted by customer count. Fit times are summed across folds. |
+| [Targeting overlap](../../reports/x5-comparison/corrected-oof-ten-seed-overlaps.csv) | Share of the top-ranked customers selected by both seeds, averaged across all 45 seed pairs at each reach and weighted by held-out fold size. |
+
+Execute and save the [archived summary of this study](../../notebooks/archive/retailhero_earlier_studies_summary.ipynb) after updating the tables. Run `python experiments/retailhero_abcd/comparison_figures.py --corrected` to copy its selection figure and both heatmaps into the report.
+
+### Checkpoint and adapter diagnostics
+
+Run `python experiments/retailhero_abcd/chaun_checkpoint_audit.py --seed-extension outputs/retailhero_corrected_oof_seed_extension` to replay the first ten epochs of all 50 CHAUN Original fits. The audit checks every epoch’s 10% tuning yield against its saved trace. For each reach and fit it reports the fixed fifth epoch, the mean yield across epochs 1–10, the best of those ten by inner 10% yield and the archived early-stopping choice. [Checkpoint audit](../../reports/x5-comparison/chaun-original-ten-seed-checkpoint-audit.csv)
+
+A separate Qwen3 8B diagnostic trains three adapters on different 2,048-customer subsets of the 8,192-customer reserve and scores all four adapters on the same 8,192 validation customers. The smaller adapters selected 57–59% of the reference adapter’s top 10% and 64–66% of its top 30%. All six paired 95% intervals for yield differences included zero. The host fits use the frozen 8,192-customer adapter throughout. The Qwen command writes the underlying aggregate to `qwen/audit.json` in the five-fold run directory. [Adapter sample-size results](../../reports/x5-comparison/qwen-adapter-size-audit.json)
+
+## KANITE-MMD
+
+Run these commands from the repository root with NumPy, PyTorch, scikit-learn, filelock, Numba and scikit-uplift installed. Supply the private outputs directory containing the original prepared cohort, roster, frozen feature banks and locked policies for the previous three models. The component provenance checks also read the source artifacts named in the archived feature manifests. The default training device is CUDA. For a CPU run, pass `--device cpu` to the training command in a fresh output directory or worktree.
+
+```console
+python experiments/retailhero_abcd/kanite.py --inputs /path/to/private/outputs
+python experiments/retailhero_abcd/kanite_evaluate.py --inputs /path/to/private/outputs
+```
+
+Training resumes verified completed fits under `outputs/retailhero_kanite` and locks all 48 policies and their validation ordering. Evaluation verifies the lock and roster before reading purchase labels. See the [four-model comparison and implementation choices](../../reports/retailhero_abcd/kanite/REPORT.md).
 
 The [X5 results and review guide](../../reports/retailhero_abcd/README.md) includes both models' scores, paired uncertainty intervals and charts at 10%, 20%, 30% and 50% SMS reach.
 
@@ -60,7 +114,7 @@ The scheduler writes local feature banks, model files, predictions and timings u
 
 ## Five-seed CHAUN experiment
 
-The [executed comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb) reads the committed aggregate tables on CPU. Model fitting uses the prepared X5 splits, the archived full-cohort feature banks and policy locks, PyTorch, filelock, NumPy and scikit-learn. Evaluation also uses Numba, pandas and scikit-uplift. Run these commands from the project root with the prepared study inputs under `outputs/`.
+The [CHAUN experiment archive](../../reports/retailhero_abcd/chaun/REPORT.md) records the matched evaluation study. Model fitting uses the prepared X5 splits, the archived full-cohort feature banks and policy locks, PyTorch, filelock, NumPy and scikit-learn. Evaluation also uses Numba, pandas and scikit-uplift. Run these commands from the project root with the prepared study inputs under `outputs/`.
 
 ```console
 python experiments/retailhero_abcd/chaun.py --pilot
@@ -68,9 +122,13 @@ python experiments/retailhero_abcd/chaun.py
 python experiments/retailhero_abcd/chaun_report.py --study-root .
 ```
 
-With the analysis dependencies installed, the last command refreshes the aggregate tables, Markdown report, executed notebook and HTML export. Set `--study-root` to the checkout holding the prepared outputs and frozen Direct LLM predictions. Omit the flag to render from the committed tables alone.
+With the analysis dependencies installed, the last command refreshes the archive tables and Markdown report. It also executes the [CHAUN policy notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb) from the five-fold policy tables. Set `--study-root` to the checkout holding the prepared outputs and frozen Direct LLM predictions. Omit the flag to render from the committed tables alone.
 
 The pilot runs Original with seed 82718. The full command verifies completed cells before resuming. Results from the archived run retain their original code and roster identities. A fresh fit with this checkout uses its own registration.
+
+## Five-seed KANITE replication
+
+Run `python experiments/retailhero_abcd/kanite_five_seeds.py --inputs PATH_TO_STUDY/outputs` to fit all 16 configurations with the five CHAUN and matched CausalPFN/PTONet seeds. The runner uses the original KANITE training settings and saves the 80 fitted policies and their prediction lock under `outputs/retailhero_kanite_five_seeds/`.
 
 ## Standalone direct-prompt Qwen benchmark
 
@@ -80,3 +138,30 @@ Use the prepared X5 history archive and the local frozen Qwen3 8B NF4 checkpoint
 python experiments/retailhero_abcd/direct_llm.py --data-root PATH_TO_STUDY --model-dir PATH_TO_QWEN3_8B_NF4
 python experiments/retailhero_abcd/direct_llm_evaluate.py --data-root PATH_TO_STUDY --predictions PATH_TO_STUDY/outputs/retailhero_direct_llm/full/predictions.npz
 ```
+
+## Four-model selection at two contact budgets
+
+From the repository root, use the completed KANITE fits in `outputs/retailhero_kanite/` and the historical study outputs to reproduce the validation rankings and paired intervals. The optional `--inputs` directory holds `retailhero_removal/`, `retailhero_followup_v2/`, `retailhero_abcd/full/` and `retailhero_chaun/`. It defaults to `outputs/`.
+
+```sh
+python experiments/retailhero_abcd/reach_selection.py
+python experiments/retailhero_abcd/comparison_figures.py
+```
+
+The figure command and the four notebooks run from the published tables alone. [Four-model report](../../reports/README.md) · [Notebook index](../../notebooks/README.md)
+
+For the matched five-seed replication, run `python experiments/retailhero_abcd/five_seed_report.py --inputs PATH_TO_STUDY/outputs` after both the CausalPFN/PTONet and CHAUN archives are complete. The command also reads the completed five-seed KANITE archive from this checkout's outputs directory (override with `--kanite`). It verifies each fit's completion record, files, customer IDs and primary validation score, then exports the 320 fit timings, environment, reach-specific selections and paired evaluation intervals under `reports/x5-comparison/`.
+
+With the same archives, run `python experiments/retailhero_abcd/five_seed_ranges.py --inputs PATH_TO_STUDY/outputs` to reproduce the notebook tables. The command calculates per-seed evaluation yield at 10%, 20%, 30% and 50% reach and full-ranking Qini and AUUC. It uses shared, treatment-stratified customer resamples for the paired intervals on configuration gains, component effects, model comparisons and budget changes.
+
+## Ten-seed comparison on the 40,008-customer benchmark
+
+On the separate 40,008-customer benchmark, all 16 configurations of PTONet, CHAUN and KANITE have ten training seeds. The commands reuse the PTONet and CHAUN implementations from the prepared historical checkout, the KANITE implementation here and the frozen feature banks. Both training commands resume verified fits. Use the same Python environment as the five-seed study.
+
+```sh
+python experiments/retailhero_abcd/ten_seed_extension.py PATH_TO_STUDY cpu
+python experiments/retailhero_abcd/ten_seed_extension.py PATH_TO_STUDY cuda
+python experiments/retailhero_abcd/ten_seed_report.py PATH_TO_STUDY/outputs
+```
+
+The selection table reports validation choices at 10% and 30% reach, including the choice across all ten seeds. The leave-one-out counts give the number of omitted seeds for which the remaining seeds select the same configuration as the full group. Evaluation yield averages the selected configuration’s individual policies over the ten fits on the evaluation customers. The per-seed table includes validation and evaluation yields at all four budgets. [Selection table](../../reports/x5-comparison/ten-seed-selection.csv) · [Per-seed table](../../reports/x5-comparison/ten-seed-scores.csv)
