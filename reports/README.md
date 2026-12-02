@@ -150,9 +150,9 @@ All 960 CHAUN fits were trained again from the same seeds, with the loss compute
 | Pooled Qini gain, customers and seeds resampled | +1.39 (−0.04 to +2.63) | +1.46 (+0.00 to +2.67) |
 | Test Qini gain | +1.77 (−1.26 to +4.41) | unchanged |
 
-The tables, charts and notebooks keep the preregistered run, whose CHAUN predictions were locked before any test outcome was read. The corrected fits are a sensitivity check beside it. Any later CHAUN run should compute the loss on all tuning customers, as `stable_chaun_tune_loss.py` does. The refit took 1 h 12 min on the CPU with 24 worker processes and is not part of the totals below.
+The tables, charts and notebooks keep the preregistered run, whose CHAUN predictions were locked before any test outcome was read. The corrected fits are a sensitivity check beside it. The trainer now computes CHAUN's loss on all tuning customers by default, so any new CHAUN fit uses the corrected rule. Its `--published-rule` option keeps the chunked loss for reproducing the published fits. The refit took 1 h 12 min on the CPU with 24 worker processes and is not part of the totals below.
 
-[Published and corrected gains](x5-comparison/stable-chaun-whole-tune-comparison.csv) · [Each fit's epoch under both rules](x5-comparison/stable-chaun-whole-tune-fits.csv) · [Refit](../experiments/retailhero_abcd/stable_chaun_tune_loss.py) · [Scoring](../experiments/retailhero_abcd/stable_chaun_tune_loss_scores.py)
+[Published and corrected gains](x5-comparison/stable-chaun-whole-tune-comparison.csv) · [Each fit's epoch under both rules](x5-comparison/stable-chaun-whole-tune-fits.csv) · [Trainer](../experiments/retailhero_abcd/stable_hosts.py) · [Refit](../experiments/retailhero_abcd/stable_chaun_tune_loss.py) · [Scoring](../experiments/retailhero_abcd/stable_chaun_tune_loss_scores.py)
 
 ## Compute time and environment
 

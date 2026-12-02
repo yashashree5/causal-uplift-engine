@@ -4,6 +4,9 @@ The stable study scored the tune split in chunks of 4,096 customers and averaged
 a balance penalty that squares a mean over customers, so the average of the chunk penalties is not the penalty of the
 whole split. PTONet's loss is a per-customer mean and KANITE already used the whole split, so only CHAUN is affected.
 
+This script measures what that changed in the published study, so it needs the published fits. New CHAUN fits do not
+need it: ``stable_hosts.py`` and ``stable_confirm.py`` now use the whole tune split by default.
+
 Every CHAUN fit of the study is trained again from the same seed. Each epoch is scored both ways:
 
 * the study's chunked loss, to confirm that the refit retraces the published fit (same loss trace, same epoch and the
@@ -34,19 +37,14 @@ from filelock import FileLock
 HOST = "CHAUN"
 STUDY = x5.ROOT / "outputs/retailhero_stable_oof"
 OUT = x5.ROOT / "outputs/retailhero_stable_chaun_whole_tune"
-RULE = dict(stable.RULE, tune_loss="objective on the whole tune split")
+RULE = dict(stable.PUBLISHED_RULE, tune_loss="objective on the whole tune split")
 RULE.pop("loss_chunk")
 CHECKS = ("published_trace_reproduced", "published_epoch_reproduced", "published_predictions_reproduced")
 
 
 def whole_loss(model, x, t, y):
-    model.eval()
-    with torch.no_grad():
-        logits, prop, _ = model(x)
-        loss = model.criterion(logits, prop, t, y)
-    if not torch.isfinite(loss):
-        raise FloatingPointError("Nonfinite CHAUN tune loss")
-    return float(loss)
+    """CHAUN's loss on the whole tune split: the trainer's default rule."""
+    return stable.tune_loss(HOST, model, x, t, y, stable.RULE)
 
 
 class Rule:
@@ -88,7 +86,8 @@ def train(seed, bank, data):
                 raise FloatingPointError(f"Nonfinite CHAUN loss for seed {seed} epoch {epoch}")
             loss.backward()
             optimizer.step()
-        chunked.see(epoch, stable.tune_loss(HOST, model, x["validation"], tune_t, tune_y), model)
+        published_loss = stable.tune_loss(HOST, model, x["validation"], tune_t, tune_y, stable.PUBLISHED_RULE)
+        chunked.see(epoch, published_loss, model)
         if not whole.stopped:
             score = stable.predict(HOST, model, x["validation"])
             yields.append([x5.policy_value(score, tune["id"], tune["t"], tune["y"], r)

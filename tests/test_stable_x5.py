@@ -229,14 +229,15 @@ def test_chaun_whole_split_loss_differs_from_the_chunked_loss_only_by_the_balanc
         parts = [float(model.loss_terms(logits[c], prop[c], t[c], y[c])[2]) * len(t[c]) for c in chunks]
         chunk_penalty = sum(parts) / n
     whole = refit.whole_loss(model, x, t, y)
-    chunked = stable.tune_loss("CHAUN", model, x, t, y)
+    chunked = stable.tune_loss("CHAUN", model, x, t, y, stable.PUBLISHED_RULE)
+    assert stable.tune_loss("CHAUN", model, x, t, y) == whole  # The trainer's default.
     assert whole == pytest.approx(float(ips + propensity + penalty), abs=1e-6)
     # The outcome and propensity terms are per-customer means, so chunking changes only the penalty.
     assert chunked - whole == pytest.approx(chunk_penalty - float(penalty), abs=1e-5)
     assert chunk_penalty > float(penalty)
     # Inside one chunk the two agree.
     few = slice(0, 1000)
-    assert stable.tune_loss("CHAUN", model, x[few], t[few], y[few]) == pytest.approx(
+    assert stable.tune_loss("CHAUN", model, x[few], t[few], y[few], stable.PUBLISHED_RULE) == pytest.approx(
         refit.whole_loss(model, x[few], t[few], y[few]), abs=1e-6)
 
 
@@ -260,7 +261,8 @@ def test_chaun_refit_follows_one_trajectory_for_both_checkpoint_rules():
     original = stable.RULE["max_epochs"]
     stable.RULE["max_epochs"] = 6
     try:
-        study_scores, _, study = stable.train_host("CHAUN", 7, bank, data)
+        rule = dict(stable.PUBLISHED_RULE, max_epochs=6)
+        study_scores, _, study = stable.train_host("CHAUN", 7, bank, data, rule)
         scores, published, _, record = refit.train(7, bank, data)
     finally:
         stable.RULE["max_epochs"] = original
@@ -273,6 +275,43 @@ def test_chaun_refit_follows_one_trajectory_for_both_checkpoint_rules():
     # The tune split fits in one chunk here, so the whole-split rule agrees with the study's rule.
     assert record["tune_loss_trace"] == pytest.approx(study["tune_loss_trace"], abs=1e-6)
     assert record["best_epoch"] == int(np.argmin(record["tune_loss_trace"])) + 1
+
+
+def test_trainer_scores_chaun_on_the_whole_tune_split_by_default_and_keeps_the_published_rule():
+    import stable_chaun_tune_loss as refit
+    import stable_hosts as stable
+
+    assert stable.RULE["chaun_tune_loss"] == stable.WHOLE_SPLIT
+    assert stable.PUBLISHED_RULE == {k: v for k, v in stable.RULE.items() if k != "chaun_tune_loss"}
+    assert stable.PUBLISHED_RULE["loss_chunk"] == 4096
+    rng = np.random.default_rng(13)
+
+    def part(n):
+        x = rng.normal(size=(n, 6)).astype(np.float32)
+        t = rng.integers(0, 2, n).astype(np.int32)
+        y = (rng.random(n) < 0.3 + 0.1 * t * (x[:, 0] > 0)).astype(np.int32)
+        return x, t, y
+
+    tune_rows = 2 * stable.PUBLISHED_RULE["loss_chunk"] + 500  # More than one chunk, so the two rules differ.
+    (xa, ta, ya), (xb, tb, yb), (xc, _, _) = part(600), part(tune_rows), part(200)
+    data = {"train": dict(id=np.arange(600).astype(str), t=ta, y=ya),
+            "validation": dict(id=np.arange(tune_rows).astype(str), t=tb, y=yb),
+            "test": dict(id=np.arange(200).astype(str))}
+    bank = {"train": xa, "validation": xb, "test": xc}
+    original = stable.RULE["max_epochs"]
+    stable.RULE["max_epochs"] = 3
+    try:
+        _, _, default = stable.train_host("CHAUN", 7, bank, data)
+        _, _, published = stable.train_host("CHAUN", 7, bank, data, dict(stable.PUBLISHED_RULE, max_epochs=3))
+        _, _, _, both = refit.train(7, bank, data)
+    finally:
+        stable.RULE["max_epochs"] = original
+    # The default is the loss on the whole tune split; the published rule is the larger, chunked average.
+    assert default["tune_loss_trace"] == both["tune_loss_trace"]
+    assert published["tune_loss_trace"] == both["chunked_loss_trace"]
+    assert len(default["tune_loss_trace"]) == 3
+    for whole, chunked in zip(default["tune_loss_trace"], published["tune_loss_trace"], strict=True):
+        assert 0 < chunked - whole < 0.01
 
 
 def test_published_stable_tables_match_the_notebook_claims():

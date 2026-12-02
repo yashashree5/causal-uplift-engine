@@ -66,10 +66,10 @@ def load_confirm(inputs, config):
 
 
 def fit_job(job):
-    confirm, host, config = job
+    confirm, host, config, rule = job
     inputs = confirm / "inputs"
     data, bank, paths = load_confirm(inputs, config)
-    identity = dict(stage="confirm", host=host, config=config, rule=stable.RULE,
+    identity = dict(stage="confirm", host=host, config=config, rule=rule,
                     inputs={name: x5.sha(path) for name, path in {"split": inputs / "split.npz", **paths}.items()},
                     sources={p.name: x5.sha(p) for p in stable.source_files(host)})
     for seed in stable.ALL_SEEDS:
@@ -78,16 +78,16 @@ def fit_job(job):
             if (folder / "complete.json").exists():
                 stable.write_fit(folder, None, None, None, data, identity, seed)
                 continue
-            scores, state, record = stable.train_host(host, seed, bank, data)
+            scores, state, record = stable.train_host(host, seed, bank, data, rule)
             stable.write_fit(folder, scores, state, record, data, identity, seed)
         print(f"Confirm {host} {config} seed {seed}: epoch {record['best_epoch']}/{record['epochs_run']}, "
               f"{record['runtime_seconds']:.1f}s", flush=True)
 
 
-def fit(confirm, workers, phase):
+def fit(confirm, workers, phase, rule):
     stable.set_ptonet_source()
     configs = [c for c in CORE if phase == "all" or ("C" in c) == (phase == "c")]
-    jobs = [(confirm, host, config) for host in ("CHAUN", "PTONet") for config in configs]
+    jobs = [(confirm, host, config, rule) for host in ("CHAUN", "PTONet") for config in configs]
     with ProcessPoolExecutor(max_workers=workers, initializer=stable.init_worker) as pool:
         active = {pool.submit(fit_job, job) for job in jobs}
         while active:
@@ -291,11 +291,14 @@ def main():
     parser.add_argument("--phase", choices=("all", "no-c", "c"), default="all")
     parser.add_argument("--reps", type=int, default=REPS)
     parser.add_argument("--threads", type=int, default=16)
+    parser.add_argument("--published-rule", action="store_true",
+                        help="For the fit stage: average CHAUN's tune loss over chunks, as the published study did. "
+                             "New fits should use the default, the whole tune split.")
     args = parser.parse_args()
     confirm = args.confirm.resolve()
     if args.stage == "fit":
         with FileLock(str(confirm / f"fit-{args.phase}.lock"), timeout=0):
-            fit(confirm, args.workers, args.phase)
+            fit(confirm, args.workers, args.phase, stable.PUBLISHED_RULE if args.published_rule else stable.RULE)
     elif args.stage == "lock":
         lock(confirm)
     elif args.stage == "preregister":
