@@ -69,5 +69,23 @@
     "reported/configuration_scores.csv": "4cdf4512e961cc74b2acd32e36ab7ee7590176b4604f2eaedd1c2493ea0c45b6",
     "reported/versus_causalpfn.csv": "8b4f103f337b1a175acf78347dfb34bcf4e697cdbe284fc9b96b61433889b984",
     "reported/complete.json": "b68f2b53576054db87edd2544c08d3d787448930e06da56fe8fcfa9b4b6a3d82"
+  },
+  "published": {
+    "stable-oof-scores.csv": "4cdf4512e961cc74b2acd32e36ab7ee7590176b4604f2eaedd1c2493ea0c45b6",
+    "stable-oof-versus-causalpfn.csv": "8b4f103f337b1a175acf78347dfb34bcf4e697cdbe284fc9b96b61433889b984",
+    "stable-oof-seed-scores.csv": "644e640a69e4126384bf9812504543babbc291728ab4a575870b63fb25bea9e3",
+    "stable-oof-mean-of-seeds.csv": "b4a92e8cf18632fc797c762d1aa1675cb05173a17d721c0cb9269eafb406b9c5",
+    "stable-fits.csv": "bd7caaea64f0df8de474ebea4a054887aa757fd7faf13eb774017f5362fda5cb",
+    "stable-oof-reach-diagnostics.csv": "6f3459fcffa9a61e7e1ead8439e1374c19da14abe81a9a2ff926a88df781a53d",
+    "stable-oof-fold-versus-causalpfn.csv": "720d99c1914eaae855afbe686cd1de0dca24412522eddb882713e28d604cf783",
+    "stable-test-reach-versus-causalpfn.csv": "3e4e5ca35438fc81ab3a57e02639eceabb5f1dfd65b4903aad260b1b302ee6dd",
+    "stable-test-share-ahead.csv": "f65a17027d812740e6083975adb28555e8b22d5242dce46064141effb195e69f",
+    "stable-test-seed-versus-causalpfn.csv": "4b91775beedfb456da948ac92c25b8bedb47a8ef43fc4c41a454b877adeda61e",
+    "stable-test-swaps-versus-causalpfn.csv": "e6f9d6876e6bcdf88312cb7089697255b66d88748c47b58f923a4875c82d0107",
+    "stable-test-llm-alone-scores.csv": "5a1bf9fcf8eb3667d14b612adb7f578b0ec5f5a1654054a0bdfb7b7b6e4a52cf",
+    "stable-pooled-versus-causalpfn.csv": "d0167324a9fe2ee7e1c317c1f25091c7871543a106e5cb446883d0932fb500b4",
+    "stable-test-claims.csv": "8666fb8d86428a58e6fe58cbb9f95a4ce6809ca42db11ca190e03b27c9d80963",
+    "stable-test-scores.csv": "d88585e9082531506ef88cfd845c2d2ddfe7c12e29585c2e82d53bb1091d2292",
+    "stable-preregistration.json": "178fb08dc9c913ab6474ffcc0470798a6a5dfea10d466c36bcc1f662171e1d71"
   }
 }

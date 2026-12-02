@@ -149,7 +149,7 @@ def cubes(ranks, ids, t, y, reps):
     every_reach = np.arange(ss.GRID, dtype=np.int64)
     rng = np.random.default_rng(SEED_DRAW_SEED)
     joint_seeds = np.stack([np.bincount(rng.integers(k, size=k), minlength=k) for _ in range(reps)]).astype(np.int64)
-    counts = ss.draw_counts(t, CUSTOMER_SEED)[:reps]
+    counts = ss.draw_counts(t, CUSTOMER_SEED, reps)
     runs = {"point": (np.ones((1, k), np.int64), np.ones((1, n), np.uint8)),
             "seed": (np.eye(k, dtype=np.int64), np.ones((k, n), np.uint8)),
             "joint": (joint_seeds, counts), "customer": (np.ones((reps, k), np.int64), counts)}
@@ -291,7 +291,7 @@ def main():
                   customer_seed=CUSTOMER_SEED, seed_draw_seed=SEED_DRAW_SEED, reproduced_contrasts=checked,
                   note="Descriptive views computed after the preregistered scoring. Not preregistered or adjusted.",
                   files={name: sha(dest / name) for name in tables})
-    (dest / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    (dest / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {', '.join(tables)} to {dest}", flush=True)
 
 

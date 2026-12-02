@@ -58,7 +58,7 @@ def test_stage(confirm):
     reach_rows = np.array([ss.REACH_INDEX["yield_10"], ss.REACH_INDEX["yield_30"]], dtype=np.int64)
     rng = np.random.default_rng(ss.SEED_DRAW_SEED)  # The seed draws of the out-of-fold stage, shared by every group.
     shared = np.stack([np.bincount(rng.integers(k, size=k), minlength=k) for _ in range(REPS)]).astype(np.int64)
-    counts = ss.draw_counts(t, sb.CUSTOMER_SEED)[:REPS]
+    counts = ss.draw_counts(t, sb.CUSTOMER_SEED, REPS)
     runs = {"point": (np.ones((1, k), np.int64), np.ones((1, n), np.uint8)),
             "seed": (np.eye(k, dtype=np.int64), np.ones((k, n), np.uint8)),
             "joint": (shared, counts), "customer": (np.ones((REPS, k), np.int64), counts)}
@@ -133,7 +133,7 @@ def main():
                   reproduced_out_of_fold=checked_oof, reproduced_test=checked_test,
                   note="Post hoc. Chosen after both stages were scored. Not preregistered.",
                   files={"versus_causalpfn.csv": sb.sha(dest / "versus_causalpfn.csv")})
-    (dest / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    (dest / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
     shown = table[table.configuration.eq("Original")]
     print(shown[["host", "measure", "gain", "joint_low", "joint_high", "joint_p", "out_of_fold_gain",
                  "test_gain"]].round(3).to_string(index=False), flush=True)

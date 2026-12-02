@@ -238,7 +238,7 @@ def score(confirm, reps, threads):
     reach_rows = np.array([ss.REACH_INDEX["yield_10"], ss.REACH_INDEX["yield_30"]], dtype=np.int64)
     rng = np.random.default_rng(SEED_DRAW_SEED)
     joint_seeds = np.stack([np.bincount(rng.integers(k, size=k), minlength=k) for _ in range(reps)]).astype(np.int64)
-    counts = ss.draw_counts(t, CUSTOMER_SEED)[:reps]
+    counts = ss.draw_counts(t, CUSTOMER_SEED, reps)
     runs = {"point": (np.ones((1, k), np.int64), np.ones((1, n), np.uint8)),
             "seed": (np.eye(k, dtype=np.int64), np.ones((k, n), np.uint8)),
             "joint": (joint_seeds, counts), "customer": (np.ones((reps, k), np.int64), counts)}

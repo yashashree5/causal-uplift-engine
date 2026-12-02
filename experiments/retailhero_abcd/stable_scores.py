@@ -129,6 +129,9 @@ def ensemble_orders(ranks, idrank):
 
 
 def values_for(name, ranks, seed_counts, weights, idrank, t, y, cutoffs, reach_rows):
+    # The kernels index both arrays by draw without bounds checks, so the two must hold the same number of draws.
+    if len(seed_counts) != len(weights):
+        raise ValueError(f"{len(seed_counts)} seed draws but {len(weights)} customer draws for {name}")
     # The kernels walk rankings until the last cutoff, so every draw must keep the customer total.
     if not (weights.sum(axis=1, dtype=np.int64) == cutoffs[-1]).all():
         raise ValueError("Bootstrap weights must sum to the number of customers in every draw")
@@ -203,7 +206,7 @@ def score_folds(run, inputs, reps, hosts=HOSTS):
         idrank = np.argsort(np.argsort(ids[hold], kind="stable"), kind="stable").astype(np.int64)
         cutoffs = np.array([round(g * n / GRID) for g in range(1, GRID + 1)], dtype=np.int64)
         ones = np.ones((len(SEEDS), n), dtype=np.uint8)
-        counts = draw_counts(tt, CUSTOMER_SEED + fold)[:reps]
+        counts = draw_counts(tt, CUSTOMER_SEED + fold, reps)
         runs = {
             "point": (np.ones((1, len(SEEDS)), dtype=np.int64), ones[:1]),
             "seed": (single, ones[:len(SEEDS)]),

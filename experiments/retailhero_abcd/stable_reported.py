@@ -13,8 +13,9 @@ leaving a block out requires:
 
     python experiments/retailhero_abcd/stable_reported.py
 
-It writes ``outputs/retailhero_stable_oof/reported/``. ``stable_report.py`` and ``stable_kanite_scores.py``
-publish from there.
+It writes ``reported/`` inside the study's run folder. ``stable_report.py`` and ``stable_kanite_scores.py``
+publish from there. ``--run`` and ``--kanite-run`` name the two run folders, and every table that is read,
+compared, hashed or written comes from those folders.
 """
 
 import argparse
@@ -41,14 +42,21 @@ KANITE_RUN = ROOT / "outputs/retailhero_stable_kanite"
 KANITE = "KANITE"
 KINDS = ("joint", "customer")
 ADJUSTED = ["critical", "simultaneous_lower", "eligible", "selected"]
-FILES = {"configuration_scores.csv": ("scoring/configuration_scores.csv", RUN),
-         "versus_causalpfn.csv": ("scoring/versus_causalpfn.csv", RUN),
-         "kanite_oof_scores.csv": ("scoring/oof_scores.csv", KANITE_RUN),
-         "kanite_oof_versus_causalpfn.csv": ("scoring/oof_versus_causalpfn.csv", KANITE_RUN)}
+# Each recalculated table and the saved table it starts from: the run that holds it and its path in that run.
+FILES = {"configuration_scores.csv": ("study", "scoring/configuration_scores.csv"),
+         "versus_causalpfn.csv": ("study", "scoring/versus_causalpfn.csv"),
+         "kanite_oof_scores.csv": ("kanite", "scoring/oof_scores.csv"),
+         "kanite_oof_versus_causalpfn.csv": ("kanite", "scoring/oof_versus_causalpfn.csv")}
 
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def saved_tables(run, kanite_run):
+    """Where each saved table lives, given the study's run folder and KANITE's."""
+    runs = dict(study=Path(run), kanite=Path(kanite_run))
+    return {name: runs[owner] / path for name, (owner, path) in FILES.items()}
 
 
 def keep(frame):
@@ -142,7 +150,8 @@ def rescore(run, kanite_run, inputs, reps, out):
     pair = {name: np.concatenate([kanite[name], cube[name][:, block]], axis=1) for name in kanite}
     full["kanite_oof_scores.csv"] = selection(ss, kanite, (KANITE,))
     full["kanite_oof_versus_causalpfn.csv"] = versus(ss, pair, pair_hosts)
-    checked = {name: reproduced(full[name], folder / path) for name, (path, folder) in FILES.items()}
+    saved = saved_tables(run, kanite_run)
+    checked = {name: reproduced(full[name], path) for name, path in saved.items()}
     print(f"Reproduced the study's tables for all {len(FITTED)} fitted configurations: {checked}", flush=True)
 
     def limit(values, cube_hosts):
@@ -153,30 +162,28 @@ def rescore(run, kanite_run, inputs, reps, out):
                   "versus_causalpfn.csv": versus(ss, limit(cube, hosts), hosts),
                   "kanite_oof_scores.csv": selection(ss, limit(kanite, (KANITE,)), (KANITE,)),
                   "kanite_oof_versus_causalpfn.csv": versus(ss, limit(pair, pair_hosts), pair_hosts)}
-    tables = {name: limited_table(folder / path, tables[name]) for name, (path, folder) in FILES.items()}
+    tables = {name: limited_table(path, tables[name]) for name, path in saved.items()}
     out.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
         table.to_csv(out / name, index=False, lineterminator="\n")
     record = dict(
         reported=list(REPORTED), unreported_block=UNREPORTED_BLOCK, reps=reps, reproduced=checked,
-        sources={name: sha(folder / path) for name, (path, folder) in FILES.items()},
+        sources={name: sha(path) for name, path in saved.items()},
         note="Simultaneous bounds, eligibility and selection are recalculated over the reported additions. "
              "The study's preregistered selection used all fitted additions.",
         files={name: sha(out / name) for name in tables})
-    (out / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    (out / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
     return tables
 
 
-def reported_table(name, run=RUN):
-    """Path of one recalculated table, after checking it was computed from the study's current scores."""
-    folder = run / "reported"
+def reported_table(name, run=RUN, kanite_run=KANITE_RUN):
+    """Path of one recalculated table, after checking it was computed from the current scores of both runs."""
+    folder = Path(run) / "reported"
     marker = folder / "complete.json"
     if not marker.is_file():
         raise FileNotFoundError("Run stable_reported.py first")
     record = json.loads(marker.read_bytes())
-    path, source_run = FILES[name]
-    source_run = run if source_run == RUN else source_run
-    if record["reported"] != list(REPORTED) or record["sources"][name] != sha(source_run / path):
+    if record["reported"] != list(REPORTED) or record["sources"][name] != sha(saved_tables(run, kanite_run)[name]):
         raise ValueError(f"{name} was recalculated from other scores or for other configurations")
     if record["files"][name] != sha(folder / name):
         raise ValueError(f"{name} changed after it was recalculated")

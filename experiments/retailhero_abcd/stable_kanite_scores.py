@@ -232,13 +232,13 @@ def publish(run, stable_run, report):
             raise ValueError(f"{name} changed after KANITE was scored")
     for name, published in PUBLISHED.items():
         if name in RECALCULATED:
-            shutil.copyfile(reported_table(RECALCULATED[name], stable_run), report / published)
+            shutil.copyfile(reported_table(RECALCULATED[name], stable_run, run), report / published)
         else:
             copy_reported(dest / name, report / published)
     manifest = dict(record, reported=list(REPORTED),
                     published={published: sb.sha(report / published) for published in PUBLISHED.values()})
     (report / "stable-kanite-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
-                                                        encoding="utf-8")
+                                                        encoding="utf-8", newline="\n")
     print(f"Published {len(PUBLISHED)} KANITE tables to {report}", flush=True)
 
 
@@ -277,7 +277,7 @@ def main():
         stable_test_scores_sha256=sb.sha(stable_run / "confirm/results/test_scores.csv"),
         note="KANITE joined after the other models' test results were known. Not preregistered or adjusted.",
         files={name: sb.sha(dest / name) for name in tables})
-    (dest / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    (dest / "complete.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
     selected = oof_tables["oof_scores.csv"]
     selected = selected[selected.selected & selected.bootstrap.eq("joint")]
     print(selected[["measure", "configuration", "value", "gain", "simultaneous_lower"]].to_string(index=False))

@@ -14,6 +14,7 @@ from experiments.retailhero_abcd.chaun_config import CORE, REACHES, SEEDS
 
 plt = pytest.importorskip("matplotlib.pyplot")
 Image = pytest.importorskip("PIL.Image")
+from experiments.retailhero_abcd import stable_reported as reported  # noqa: E402
 from experiments.retailhero_abcd.corrected_figures import fold_gain_figure, seed_gain_figure  # noqa: E402
 from experiments.retailhero_abcd.notebook_grid import seed_panels  # noqa: E402
 from experiments.retailhero_abcd.stable_reported import REPORTED  # noqa: E402
@@ -206,6 +207,83 @@ def test_published_latest_run_tables_hold_only_the_reported_configurations():
         np.testing.assert_allclose(scores.simultaneous_lower, bound, rtol=0, atol=1e-9)
         assert scores.eligible.eq(scores.configuration.eq("Original") | (scores.simultaneous_lower > 0)).all()
         assert scores.groupby(["bootstrap", "host", "measure"]).selected.sum().eq(1).all()
+
+
+def test_recalculated_tables_are_checked_against_the_run_folders_they_were_given(tmp_path):
+    study, kanite = tmp_path / "study", tmp_path / "kanite"
+    saved = reported.saved_tables(study, kanite)
+    assert {path.relative_to(tmp_path).parts[0] for path in saved.values()} == {"study", "kanite"}
+    for name, path in saved.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(f"saved {name}\n".encode())
+        (study / "reported").mkdir(exist_ok=True)
+        (study / "reported" / name).write_bytes(f"recalculated {name}\n".encode())
+    record = dict(reported=list(REPORTED), sources={name: reported.sha(path) for name, path in saved.items()},
+                  files={name: reported.sha(study / "reported" / name) for name in saved})
+    (study / "reported/complete.json").write_text(json.dumps(record), encoding="utf-8")
+    for name in saved:
+        assert reported.reported_table(name, study, kanite) == study / "reported" / name
+    # Another KANITE run holds other scores, so its recalculated tables are refused. The study's own tables
+    # do not depend on the KANITE run and are still accepted. No default folder is read.
+    other = tmp_path / "other"
+    for path in reported.saved_tables(study, other).values():
+        if other in path.parents:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"other scores\n")
+    table = "configuration_scores.csv"
+    assert reported.reported_table(table, study, other) == study / "reported" / table
+    with pytest.raises(ValueError, match="recalculated from other scores"):
+        reported.reported_table("kanite_oof_scores.csv", study, other)
+    (study / "reported/versus_causalpfn.csv").write_bytes(b"edited\n")
+    with pytest.raises(ValueError, match="changed after it was recalculated"):
+        reported.reported_table("versus_causalpfn.csv", study, kanite)
+
+
+def test_published_tables_keep_lf_line_endings_and_their_recorded_hashes():
+    attributes = (DATA.parents[1] / ".gitattributes").read_text(encoding="utf-8").split("\n")
+    assert "reports/x5-comparison/*.csv text eol=lf" in attributes
+    assert "reports/x5-comparison/*.json text eol=lf" in attributes
+    files = sorted([*DATA.glob("*.csv"), *DATA.glob("*.json")])
+    assert len(files) >= 60
+    for path in files:
+        assert b"\r" not in path.read_bytes(), f"{path.name} has CR line endings"
+    manifest = json.loads((DATA / "stable-kanite-manifest.json").read_bytes())
+    assert len(manifest["published"]) == 11
+    for name, digest in manifest["published"].items():
+        assert hashlib.sha256((DATA / name).read_bytes()).hexdigest() == digest, name
+    for manifest_name, count in (("stable-manifest.json", 16), ("stable-chaun-whole-tune-manifest.json", 2)):
+        manifest = json.loads((DATA / manifest_name).read_bytes())
+        assert len(manifest["published"]) == count
+        for name, digest in manifest["published"].items():
+            assert hashlib.sha256((DATA / name).read_bytes()).hexdigest() == digest, name
+
+
+def test_chaun_checkpoint_loss_check_reproduces_every_fit_and_leaves_test_results_unchanged():
+    fits = pd.read_csv(DATA / "stable-chaun-whole-tune-fits.csv")
+    assert fits.groupby("stage").size().to_dict() == {"confirm": 80, "oof": 400}
+    assert fits.retraced.all()
+    changed = fits[fits.epoch_changed]
+    assert changed.epoch_changed.sum() == 3 and changed.stage.eq("oof").all()
+    assert (fits.study_epoch.ne(fits.whole_split_epoch) == fits.epoch_changed).all()
+    table = pd.read_csv(DATA / "stable-chaun-whole-tune-comparison.csv")
+    assert len(table) == 3 * 3 * len(REPORTED) and set(table.configuration) == set(REPORTED)
+    change = table.gain_whole_split - table.gain_published
+    np.testing.assert_allclose(table.gain_change, change, rtol=0, atol=1e-12)
+    # The published column repeats the published tables.
+    pooled = pd.read_csv(DATA / "stable-pooled-versus-causalpfn.csv")
+    pooled = pooled[pooled.host.eq("CHAUN")].set_index(["configuration", "measure"], verify_integrity=True)
+    ours = table[table.stage.eq("Pooled")].set_index(["configuration", "measure"], verify_integrity=True)
+    for published, column in (("gain", "gain_published"), ("joint_low", "joint_low_published"),
+                              ("customer_high", "customer_high_published")):
+        np.testing.assert_allclose(ours[column], pooled[published].reindex(ours.index), rtol=0, atol=1e-9)
+    # Only the configurations with a changed fit move, and never on the test customers.
+    moved = table[table.gain_change.abs() > 1e-9]
+    assert set(moved.configuration) == set(changed.configuration) == {"Original", "BC"}
+    assert not moved.stage.eq("Test").any()
+    same = table[~table.configuration.isin(moved.configuration) | table.stage.eq("Test")]
+    for column in ("joint_low", "joint_high", "customer_low", "customer_high"):
+        ours, theirs = same[f"{column}_whole_split"], same[f"{column}_published"]
+        np.testing.assert_allclose(ours, theirs, rtol=0, atol=1e-9)
 
 
 def test_kanite_tables_use_the_study_baseline_and_combine_like_the_other_models():

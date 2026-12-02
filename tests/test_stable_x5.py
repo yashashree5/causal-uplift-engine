@@ -94,6 +94,20 @@ def test_seed_one_hot_reproduces_each_seed_and_ones_give_the_rank_sum_ensemble()
     fast = ss.values_for("customer", ranks, ones, weights, idrank, t, y, cutoffs, rows)
     slow = ss.values_for("joint", ranks, ones, weights, idrank, t, y, cutoffs, rows)
     np.testing.assert_allclose(fast, slow)
+    for name in ("joint", "customer"):
+        with pytest.raises(ValueError, match="6 seed draws but 5 customer draws"):
+            six = np.ones((6, seeds), dtype=np.int64)
+            ss.values_for(name, ranks, six, weights, idrank, t, y, cutoffs, rows)
+
+
+def test_customer_draws_come_in_the_requested_number_and_keep_each_arm_size():
+    t = np.random.default_rng(3).integers(0, 2, 400)
+    few, more = ss.draw_counts(t, 7, 4), ss.draw_counts(t, 7, 9)
+    assert few.shape == (4, 400) and more.shape == (9, 400)
+    np.testing.assert_array_equal(few, more[:4])
+    for arm in (0, 1):
+        assert (more[:, t == arm].sum(axis=1) == (t == arm).sum()).all()
+    assert len(ss.draw_counts(t[:20], 7)) == ss.REPS
 
 
 def test_selection_requires_a_positive_simultaneous_lower_bound():
@@ -193,6 +207,72 @@ def test_chaun_keeps_the_lowest_tune_loss_checkpoint_deterministically():
     for part_name in ("validation", "test"):
         assert np.isfinite(scores[part_name]).all()
         np.testing.assert_array_equal(scores[part_name], second[0][part_name])
+
+
+def test_chaun_whole_split_loss_differs_from_the_chunked_loss_only_by_the_balance_penalty():
+    import stable_chaun_tune_loss as refit
+    import stable_hosts as stable
+    import torch
+
+    rng = np.random.default_rng(11)
+    n = 2 * stable.RULE["loss_chunk"] + 500
+    x = torch.as_tensor(rng.normal(size=(n, 6)).astype(np.float32))
+    t = torch.as_tensor(rng.integers(0, 2, n).astype(np.float32))
+    y = torch.as_tensor((rng.random(n) < 0.3).astype(np.float32))
+    torch.manual_seed(3)
+    model = stable.make_model("CHAUN", 6)
+    model.eval()
+    with torch.no_grad():
+        logits, prop, _ = model(x)
+        ips, propensity, penalty = model.loss_terms(logits, prop, t, y)
+        chunks = [slice(s, s + stable.RULE["loss_chunk"]) for s in range(0, n, stable.RULE["loss_chunk"])]
+        parts = [float(model.loss_terms(logits[c], prop[c], t[c], y[c])[2]) * len(t[c]) for c in chunks]
+        chunk_penalty = sum(parts) / n
+    whole = refit.whole_loss(model, x, t, y)
+    chunked = stable.tune_loss("CHAUN", model, x, t, y)
+    assert whole == pytest.approx(float(ips + propensity + penalty), abs=1e-6)
+    # The outcome and propensity terms are per-customer means, so chunking changes only the penalty.
+    assert chunked - whole == pytest.approx(chunk_penalty - float(penalty), abs=1e-5)
+    assert chunk_penalty > float(penalty)
+    # Inside one chunk the two agree.
+    few = slice(0, 1000)
+    assert stable.tune_loss("CHAUN", model, x[few], t[few], y[few]) == pytest.approx(
+        refit.whole_loss(model, x[few], t[few], y[few]), abs=1e-6)
+
+
+def test_chaun_refit_follows_one_trajectory_for_both_checkpoint_rules():
+    import stable_chaun_tune_loss as refit
+    import stable_hosts as stable
+
+    rng = np.random.default_rng(5)
+
+    def part(n):
+        x = rng.normal(size=(n, 6)).astype(np.float32)
+        t = rng.integers(0, 2, n).astype(np.int32)
+        y = (rng.random(n) < 0.3 + 0.1 * t * (x[:, 0] > 0)).astype(np.int32)
+        return x, t, y
+
+    (xa, ta, ya), (xb, tb, yb), (xc, _, _) = part(600), part(300), part(200)
+    data = {"train": dict(id=np.arange(600).astype(str), t=ta, y=ya),
+            "validation": dict(id=np.arange(300).astype(str), t=tb, y=yb),
+            "test": dict(id=np.arange(200).astype(str))}
+    bank = {"train": xa, "validation": xb, "test": xc}
+    original = stable.RULE["max_epochs"]
+    stable.RULE["max_epochs"] = 6
+    try:
+        study_scores, _, study = stable.train_host("CHAUN", 7, bank, data)
+        scores, published, _, record = refit.train(7, bank, data)
+    finally:
+        stable.RULE["max_epochs"] = original
+    # The refit retraces the study's fit: the same chunked loss trace, epoch and predictions.
+    assert record["chunked_loss_trace"] == study["tune_loss_trace"]
+    assert record["chunked_best_epoch"] == study["best_epoch"]
+    for name in ("validation", "test"):
+        np.testing.assert_array_equal(published[name], study_scores[name])
+        assert np.isfinite(scores[name]).all()
+    # The tune split fits in one chunk here, so the whole-split rule agrees with the study's rule.
+    assert record["tune_loss_trace"] == pytest.approx(study["tune_loss_trace"], abs=1e-6)
+    assert record["best_epoch"] == int(np.argmin(record["tune_loss_trace"])) + 1
 
 
 def test_published_stable_tables_match_the_notebook_claims():

@@ -1,6 +1,6 @@
 # SMS targeting on RetailHero: four models against the CausalPFN baseline
 
-No model is confirmed to beat CausalPFN with the six Original customer fields. None of the eight preregistered claims passed on the 40,008 test customers. On all 171,843 customers pooled, a post hoc check, CHAUN and KANITE each found about **17 more buyers per 1,000 SMS** than the baseline when a campaign contacts 10% of customers. Adding the Qwen3 8B score did not improve any model, and the direct Qwen3 8B prompt was behind the baseline. [Executed model summary](../notebooks/retailhero_model_summary.ipynb)
+No model is confirmed to beat CausalPFN with the six Original customer fields. None of the eight preregistered claims passed on the 40,008 test customers. On all 171,843 customers pooled, a post hoc check, CHAUN and KANITE each found about **17 more buyers per 1,000 SMS** than the baseline when a campaign contacts 10% of customers. The 95% interval for that gain is above zero when only customers are resampled (+0.7 to +30.2 for CHAUN, +1.5 to +31.0 for KANITE). It includes zero when the ten training seeds are resampled alongside the customers (−1.4 to +30.5 and −1.6 to +30.0). Adding the Qwen3 8B score did not improve any model, and the direct Qwen3 8B prompt was behind the baseline. [Executed model summary](../notebooks/retailhero_model_summary.ipynb)
 
 ## The eight feature configurations
 
@@ -69,13 +69,13 @@ Two further checks would close these gaps, each taking about 20 minutes of GPU t
 
 Every model selected Original out of fold, because no feature addition qualified. The table compares each model's Original with CausalPFN Original.
 
-| Model | Test Qini gain | Test seeds ahead | Pooled 10% yield gain | Pooled Qini gain | Adjusted p (10% yield, Qini) |
-|---|---:|---:|---:|---:|---:|
-| CHAUN | +1.77 (−1.26 to +4.41) | 10/10 | **+16.8** (+0.67 to +30.19) | +1.39 (−0.04 to +2.63) | 0.017, 0.017 |
-| KANITE | +1.30 (−1.61 to +3.98) | 10/10 | **+17.5** (+1.49 to +31.00) | +0.84 (−0.57 to +2.16) | 0.011, 0.10 |
-| PTONet | −0.12 (−2.97 to +2.66) | 3/10 | +11.5 (−4.37 to +26.29) | +1.06 (−0.42 to +2.41) | 0.14, 0.14 |
+| Model | Test Qini gain | Test seeds ahead | Pooled 10% yield gain | Its 95% interval, customers resampled | Its 95% interval, customers and seeds resampled | Pooled Qini gain | Adjusted p (10% yield, Qini) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CHAUN | +1.77 (−1.26 to +4.41) | 10/10 | **+16.8** | +0.67 to +30.19 | −1.42 to +30.47 | +1.39 (−0.04 to +2.63) | 0.017, 0.017 |
+| KANITE | +1.30 (−1.61 to +3.98) | 10/10 | **+17.5** | +1.49 to +31.00 | −1.60 to +30.02 | +0.84 (−0.57 to +2.16) | 0.011, 0.10 |
+| PTONet | −0.12 (−2.97 to +2.66) | 3/10 | +11.5 | −4.37 to +26.29 | −4.61 to +28.02 | +1.06 (−0.42 to +2.41) | 0.14, 0.14 |
 
-Qini averages incremental buyers per 1,000 customers above random targeting over reaches 1–100%. Yield is the randomized SMS group's purchase rate minus the control group's among targeted customers, per 1,000 SMS. Intervals are 95% bootstrap intervals from 5,000 resamples. On the pooled customers the baseline found 71.9 incremental buyers per 1,000 SMS at 10% reach and scored 2.36 Qini. The p-values are one-sided and Holm-adjusted for testing the two measures together. [Pooled comparison](x5-comparison/stable-pooled-versus-causalpfn.csv) · [KANITE pooled comparison](x5-comparison/stable-kanite-pooled-versus-causalpfn.csv) · [Test contrasts](x5-comparison/stable-test-scores.csv)
+Qini averages incremental buyers per 1,000 customers above random targeting over reaches 1–100%. Yield is the randomized SMS group's purchase rate minus the control group's among targeted customers, per 1,000 SMS. Intervals are 95% bootstrap percentile intervals from 5,000 resamples. The Qini intervals resample the customers and the ten training seeds together. The 10% yield gain is shown with both kinds of interval because they disagree: with customers alone, the CHAUN and KANITE intervals are above zero, and with the seeds resampled as well, all three include zero. On the pooled customers the baseline found 71.9 incremental buyers per 1,000 SMS at 10% reach and scored 2.36 Qini. The p-values are one-sided and Holm-adjusted for testing the two measures together, and each is the larger of the two bootstraps' p-values. They come from a shifted bootstrap test, which reads the upper tail of the resampled gains, while a percentile interval's lower end reads the lower tail. At 10% reach the lower tail is the longer one, so a p-value can be below 0.05 while the joint interval includes zero. [Pooled comparison](x5-comparison/stable-pooled-versus-causalpfn.csv) · [KANITE pooled comparison](x5-comparison/stable-kanite-pooled-versus-causalpfn.csv) · [Test contrasts](x5-comparison/stable-test-scores.csv)
 
 ![Pooled gain over CausalPFN Original at 10% reach and on Qini for the summary's policies, with each stage's own gain.](x5-comparison/figures/stable-pooled-policies.png)
 
@@ -86,7 +86,8 @@ The pooled comparison supports a lead for the neural models at 10% reach. It doe
 - **It was chosen after the results were known.** The preregistered test is the one in the next section, and it did not confirm any claim.
 - **The two stages disagree at 10% reach.** CHAUN Original gained +9.0 out of fold and +42.6 on test, and KANITE Original +7.8 and +49.6. The baseline's own 10% yield was 75.8 out of fold and 59.0 on test, which enlarges every 10% gain measured on test. On Qini the stages agree.
 - **The customers are not fresh.** The out-of-fold customers were used to select each model's policy, and an earlier study had already evaluated these configurations on the test customers.
-- **The lead is not specific to one configuration.** Across all 31 policies, six have a pooled 10% interval above zero, all of them PTONet, CHAUN or KANITE policies.
+- **It depends on which bootstrap is used.** With customers resampled alone, six of the 31 policies have a pooled 10% interval above zero, all of them PTONet, CHAUN or KANITE policies. With the training seeds resampled as well, 2 do (PTONet AC and CHAUN AC), and the intervals of CHAUN Original and KANITE Original include zero. The second interval also carries the variation between training seeds, so it is the more cautious reading.
+- **CHAUN's checkpoint loss was computed in chunks.** A refit with the loss on all tuning customers changes three of the 480 reported fits. It moves CHAUN Original's pooled 10% gain from +16.8 to +16.5 and leaves its test results unchanged. [The check](#a-check-on-chauns-checkpoint-loss)
 - **KANITE joined afterwards.** It was fitted in the same design after the test results were known, so all of its results are descriptive. 199 of its 480 fits were still improving slowly at the 50-epoch limit.
 
 ## Preregistered claims on the test customers
@@ -128,6 +129,30 @@ Each model has the eight configurations described at the top of this page.
 PTONet, CHAUN and KANITE train for up to 50 epochs on ten seeds and keep the epoch with the lowest loss on the tuning customers. Each policy averages a customer's rank over the ten seeds. CausalPFN has no training epochs and is fitted once. Customers are ranked within their fold or within the test cohort. The pooled comparison computes each measure inside the five folds and the test cohort and averages the six groups by customer count.
 
 The same ten training seeds serve every model: 82718 and 20261123 to 20261201. [Experiment design](../experiments/retailhero_abcd/README.md) · [Fit records](x5-comparison/stable-fits.csv) · [KANITE fit records](x5-comparison/stable-kanite-fits.csv)
+
+## A check on CHAUN's checkpoint loss
+
+CHAUN keeps the epoch with the lowest loss on the tuning customers. The study computed that loss in chunks of 4,096 customers and averaged the chunks. CHAUN's loss includes a balance penalty that squares a mean over customers, so the average of the chunk penalties is not the penalty on all tuning customers. PTONet's loss is a plain per-customer mean and KANITE's was computed on all tuning customers at once, so only CHAUN is affected.
+
+All 960 CHAUN fits were trained again from the same seeds, with the loss computed on all tuning customers at once. Each refit first reproduced its published fit exactly: the same loss at every epoch, the same epoch and the same predictions. The checkpoint is therefore the only thing that can differ.
+
+- **Seven of 960 fits keep a different epoch.** Three of them are among the 480 fits reported here: two seeds of Original in fold 1 and one seed of BC in fold 2.
+- **No reported test-stage fit changed**, so every CHAUN result on the 40,008 test customers stands as published.
+- **Only Original and BC move, and only slightly.** Across the eight configurations the largest change is 0.09 Qini and 1.2 buyers per 1,000 SMS at 10% reach.
+- **No conclusion changes.** No addition qualifies out of fold with the corrected checkpoints. The same policies have intervals above zero, with one borderline exception: the lower end of the pooled Qini interval for Original moves from −0.04 to +0.00.
+
+| CHAUN Original against the baseline | Published | With the loss on all tuning customers |
+|---|---:|---:|
+| Out-of-fold Qini gain | +1.27 | +1.36 |
+| Out-of-fold 10% yield gain | +9.00 | +8.53 |
+| Pooled 10% yield gain, customers resampled | +16.83 (+0.67 to +30.19) | +16.47 (+0.28 to +30.07) |
+| Pooled 10% yield gain, customers and seeds resampled | +16.83 (−1.42 to +30.47) | +16.47 (−1.42 to +30.67) |
+| Pooled Qini gain, customers and seeds resampled | +1.39 (−0.04 to +2.63) | +1.46 (+0.00 to +2.67) |
+| Test Qini gain | +1.77 (−1.26 to +4.41) | unchanged |
+
+The tables, charts and notebooks keep the preregistered run, whose CHAUN predictions were locked before any test outcome was read. The corrected fits are a sensitivity check beside it. Any later CHAUN run should compute the loss on all tuning customers, as `stable_chaun_tune_loss.py` does. The refit took 1 h 12 min on the CPU with 24 worker processes and is not part of the totals below.
+
+[Published and corrected gains](x5-comparison/stable-chaun-whole-tune-comparison.csv) · [Each fit's epoch under both rules](x5-comparison/stable-chaun-whole-tune-fits.csv) · [Refit](../experiments/retailhero_abcd/stable_chaun_tune_loss.py) · [Scoring](../experiments/retailhero_abcd/stable_chaun_tune_loss_scores.py)
 
 ## Compute time and environment
 

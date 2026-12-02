@@ -212,12 +212,22 @@ def publish(run, dest):
         raise ValueError("A preregistered claim uses a configuration that is not reported")
     shutil.copyfile(results / "claims.csv", dest / "stable-test-claims.csv")
     copy_reported(results / "test_scores.csv", dest / "stable-test-scores.csv")
-    shutil.copyfile(plan, dest / "stable-preregistration.json")
+    # The run wrote this file with the platform's line endings. The published copy always uses LF.
+    (dest / "stable-preregistration.json").write_bytes(plan.read_bytes().replace(b"\r\n", b"\n"))
+    published = [*recalculated.values(), "stable-oof-seed-scores.csv", "stable-oof-mean-of-seeds.csv",
+                 "stable-fits.csv", "stable-oof-reach-diagnostics.csv", "stable-oof-fold-versus-causalpfn.csv",
+                 *BASELINE_VIEWS.values(), "stable-pooled-versus-causalpfn.csv", "stable-test-claims.csv",
+                 "stable-test-scores.csv", "stable-preregistration.json"]
+    for name in published:
+        if b"\r" in (dest / name).read_bytes():
+            raise ValueError(f"{name} was published with CR line endings")
     manifest = dict(
         rule=design["rule"], seeds=design["seeds"], caveat=recorded["caveat"], reported=list(REPORTED),
         sources={str(p.relative_to(run)).replace("\\", "/"): sha(p) for p in sources},
+        published={name: sha(dest / name) for name in published},
     )
-    (dest / "stable-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (dest / "stable-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8",
+                                               newline="\n")
     print(f"Published the stable study's tables to {dest}")
 
 

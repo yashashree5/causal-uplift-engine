@@ -23,6 +23,7 @@ Every notebook reads the tables under `reports/x5-comparison/` whose names start
 | `experiments/retailhero_abcd/stable_baseline.py` | Computes the further views of each policy's gain over CausalPFN Original from the locked test predictions: by reach, by training seed and among the customers only one ranking targets. It also scores the direct Qwen3 8B prompt and the Qwen3 8B score used alone. |
 | `experiments/retailhero_abcd/stable_pooled.py` | Computes the post hoc pooled comparison of every policy with the baseline on all 171,843 customers. |
 | `experiments/retailhero_abcd/stable_kanite.py` and `stable_kanite_scores.py` | Fit KANITE in the study's design and score it with the same code and resamples. |
+| `experiments/retailhero_abcd/stable_chaun_tune_loss.py` and `stable_chaun_tune_loss_scores.py` | Refit CHAUN with its checkpoint loss computed on all tuning customers and compare the result with the published CHAUN scores. A sensitivity check; the notebooks keep the preregistered run. |
 | `experiments/retailhero_abcd/stable_reported.py` | Names the configurations that are reported and recalculates the out-of-fold selection bounds over them. |
 | `experiments/retailhero_abcd/stable_report.py` and `stable_kanite_scores.py --publish-only` | Publish the tables for the reported configurations. |
 

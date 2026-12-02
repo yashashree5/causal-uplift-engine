@@ -1,0 +1,3 @@
+# Published tables carry recorded SHA-256 hashes, so their bytes must not depend on the platform.
+reports/x5-comparison/*.csv text eol=lf
+reports/x5-comparison/*.json text eol=lf
