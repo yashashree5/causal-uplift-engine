@@ -1,0 +1,76 @@
+host,configuration,measure,joint_share_ahead,customer_share_ahead
+PTONet,Original,yield_10,0.914,0.9176
+PTONet,Original,yield_30,0.1604,0.2346
+PTONet,Original,qini,0.454,0.4636
+PTONet,A,yield_10,0.9848,0.9796
+PTONet,A,yield_30,0.6306,0.487
+PTONet,A,qini,0.899,0.9248
+PTONet,B,yield_10,0.982,0.9886
+PTONet,B,yield_30,0.4146,0.4024
+PTONet,B,qini,0.6016,0.6216
+PTONet,C,yield_10,0.9494,0.9884
+PTONet,C,yield_30,0.4594,0.3332
+PTONet,C,qini,0.6894,0.7226
+PTONet,AB,yield_10,0.9866,0.9966
+PTONet,AB,yield_30,0.4764,0.4786
+PTONet,AB,qini,0.9078,0.9274
+PTONet,AC,yield_10,0.979,0.9718
+PTONet,AC,yield_30,0.5836,0.5668
+PTONet,AC,qini,0.8852,0.909
+PTONet,BC,yield_10,0.8182,0.931
+PTONet,BC,yield_30,0.1158,0.0602
+PTONet,BC,qini,0.4296,0.438
+PTONet,ABC,yield_10,0.985,0.9946
+PTONet,ABC,yield_30,0.5392,0.6324
+PTONet,ABC,qini,0.7992,0.8014
+CHAUN,Original,yield_10,0.9886,0.9968
+CHAUN,Original,yield_30,0.585,0.6018
+CHAUN,Original,qini,0.8758,0.8914
+CHAUN,A,yield_10,0.9686,0.94
+CHAUN,A,yield_30,0.6048,0.6328
+CHAUN,A,qini,0.7962,0.8162
+CHAUN,B,yield_10,0.9876,0.9958
+CHAUN,B,yield_30,0.4266,0.2902
+CHAUN,B,qini,0.8024,0.8234
+CHAUN,C,yield_10,0.9872,0.9984
+CHAUN,C,yield_30,0.4312,0.339
+CHAUN,C,qini,0.7022,0.7266
+CHAUN,AB,yield_10,0.939,0.964
+CHAUN,AB,yield_30,0.3402,0.3514
+CHAUN,AB,qini,0.394,0.3908
+CHAUN,AC,yield_10,0.9826,0.9894
+CHAUN,AC,yield_30,0.5568,0.5858
+CHAUN,AC,qini,0.5958,0.6052
+CHAUN,BC,yield_10,0.9376,0.8848
+CHAUN,BC,yield_30,0.2302,0.1744
+CHAUN,BC,qini,0.6566,0.6884
+CHAUN,ABC,yield_10,0.9078,0.8774
+CHAUN,ABC,yield_30,0.4192,0.4744
+CHAUN,ABC,qini,0.5086,0.52
+CausalPFN,A,yield_10,0.7324,0.7324
+CausalPFN,A,yield_30,0.8502,0.8502
+CausalPFN,A,qini,0.7972,0.7972
+CausalPFN,B,yield_10,0.745,0.745
+CausalPFN,B,yield_30,0.4216,0.4216
+CausalPFN,B,qini,0.3808,0.3808
+CausalPFN,C,yield_10,0.785,0.785
+CausalPFN,C,yield_30,0.1136,0.1136
+CausalPFN,C,qini,0.4074,0.4074
+CausalPFN,AB,yield_10,0.7438,0.7438
+CausalPFN,AB,yield_30,0.6614,0.6614
+CausalPFN,AB,qini,0.8438,0.8438
+CausalPFN,AC,yield_10,0.8262,0.8262
+CausalPFN,AC,yield_30,0.566,0.566
+CausalPFN,AC,qini,0.5382,0.5382
+CausalPFN,BC,yield_10,0.9548,0.9548
+CausalPFN,BC,yield_30,0.6544,0.6544
+CausalPFN,BC,qini,0.651,0.651
+CausalPFN,ABC,yield_10,0.7522,0.7522
+CausalPFN,ABC,yield_30,0.3054,0.3054
+CausalPFN,ABC,qini,0.6094,0.6094
+Qwen3 8B,Direct prompt,yield_10,0.3026,0.3026
+Qwen3 8B,Direct prompt,yield_30,0.0952,0.0952
+Qwen3 8B,Direct prompt,qini,0.3426,0.3426
+Qwen3 8B,Score C alone,yield_10,0.6078,0.6078
+Qwen3 8B,Score C alone,yield_30,0.3026,0.3026
+Qwen3 8B,Score C alone,qini,0.6246,0.6246

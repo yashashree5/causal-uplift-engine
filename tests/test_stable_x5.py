@@ -1,0 +1,213 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments/retailhero_abcd"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+pytest.importorskip("numba")  # The scoring kernels are compiled with numba, which CI does not install.
+import stable_scores as ss  # noqa: E402
+
+
+def naive(order, t, y, n_keep):
+    rows = order[:n_keep]
+    treated, control = rows[t[rows] == 1], rows[t[rows] == 0]
+    return 1000 * (y[treated].mean() - y[control].mean())
+
+
+def run_curve(order, weights, t, y, grid=100):
+    n = int(weights.sum())
+    cutoffs = np.array([round(g * n / grid) for g in range(1, grid + 1)], dtype=np.int64)
+    out_yield, out_qini = np.zeros((1, 1, 2)), np.zeros((1, 1))
+    ss.curve(order.astype(np.int64), weights.astype(np.uint8), t, y, cutoffs, out_yield, out_qini, 0, 0,
+             np.array([9, 29], dtype=np.int64))
+    return out_yield[0, 0], out_qini[0, 0], cutoffs
+
+
+def test_curve_matches_direct_top_k_yields_and_qini_area():
+    rng = np.random.default_rng(0)
+    n = 2000
+    t = rng.integers(0, 2, n).astype(np.int32)
+    y = rng.integers(0, 2, n).astype(np.int32)
+    order = rng.permutation(n)
+    yields, qini, cutoffs = run_curve(order, np.ones(n), t, y)
+    assert yields[0] == pytest.approx(naive(order, t, y, 200))
+    assert yields[1] == pytest.approx(naive(order, t, y, 600))
+    uplift = np.array([naive(order, t, y, k) * k / n for k in cutoffs])
+    expected = np.mean(uplift - cutoffs / n * uplift[-1])
+    assert qini == pytest.approx(expected)
+
+
+def test_qini_is_zero_for_a_policy_with_constant_uplift_and_positive_for_a_good_ranking():
+    n = 1000
+    t = np.tile([1, 0], n // 2).astype(np.int32)
+    # Treated customers at the front buy, so ranking them first beats random targeting.
+    y = np.zeros(n, dtype=np.int32)
+    y[: n // 2][t[: n // 2] == 1] = 1
+    _, good, _ = run_curve(np.arange(n), np.ones(n), t, y)
+    _, flat, _ = run_curve(np.arange(n), np.ones(n), t, np.ones(n, dtype=np.int32))
+    assert good > 0
+    assert flat == pytest.approx(0)
+
+
+def test_integer_weights_equal_duplicated_customers():
+    rng = np.random.default_rng(1)
+    n = 500
+    t = rng.integers(0, 2, n).astype(np.int32)
+    y = rng.integers(0, 2, n).astype(np.int32)
+    weights = rng.integers(0, 3, n)
+    order = rng.permutation(n)
+    expanded = np.repeat(order, weights[order])
+    yields, qini, _ = run_curve(order, weights, t, y)
+    everyone = np.arange(len(expanded))
+    direct, direct_qini, _ = run_curve(everyone, np.ones(len(expanded)), t[expanded], y[expanded])
+    np.testing.assert_allclose(yields, direct)
+    assert qini == pytest.approx(direct_qini)
+
+
+def test_seed_one_hot_reproduces_each_seed_and_ones_give_the_rank_sum_ensemble():
+    rng = np.random.default_rng(2)
+    n, seeds = 300, 4
+    ids = np.array([f"{i:05x}" for i in rng.permutation(n)])
+    scores = rng.normal(size=(seeds, n))
+    ranks = np.stack([ss.seed_ranks(s, ids) for s in scores])[None].astype(np.int32)
+    t = rng.integers(0, 2, n).astype(np.int32)
+    y = rng.integers(0, 2, n).astype(np.int32)
+    idrank = np.argsort(np.argsort(ids, kind="stable"), kind="stable").astype(np.int64)
+    cutoffs = np.array([round(g * n / 100) for g in range(1, 101)], dtype=np.int64)
+    rows = np.array([9, 29], dtype=np.int64)
+    counts = np.ones((seeds + 1, n), dtype=np.uint8)
+    seed_counts = np.vstack([np.eye(seeds, dtype=np.int64), np.ones((1, seeds), np.int64)])
+    yields, _ = ss.ensemble_values(ranks, seed_counts, counts, idrank, t, y, cutoffs, rows)
+    for s in range(seeds):
+        order = np.lexsort((ids, -scores[s]))
+        assert yields[s, 0, 0] == pytest.approx(naive(order, t, y, 30))
+    order = np.lexsort((ids, ranks[0].sum(axis=0)))
+    assert yields[seeds, 0, 1] == pytest.approx(naive(order, t, y, 90))
+    weights = np.stack([np.bincount(rng.integers(n, size=n), minlength=n) for _ in range(5)]).astype(np.uint8)
+    ones = np.ones((5, seeds), dtype=np.int64)
+    with pytest.raises(ValueError, match="sum to the number of customers"):
+        short = np.ones((5, n - 1), dtype=np.uint8)
+        ss.values_for("customer", ranks, ones, short, idrank, t, y, cutoffs, rows)
+    fast = ss.values_for("customer", ranks, ones, weights, idrank, t, y, cutoffs, rows)
+    slow = ss.values_for("joint", ranks, ones, weights, idrank, t, y, cutoffs, rows)
+    np.testing.assert_allclose(fast, slow)
+
+
+def test_selection_requires_a_positive_simultaneous_lower_bound():
+    rng = np.random.default_rng(3)
+    policies = len(ss.HOSTS) * len(ss.CORE)
+    point = np.zeros((policies, 3))
+    draws = rng.normal(scale=1.0, size=(2000, policies, 3))
+    strong = ss.CORE.index("C")
+    point[strong, :] = 20.0
+    draws[:, strong, :] += 20.0
+    table = ss.selection_tables(point, draws, "joint")
+    chosen = table[table.selected].set_index(["host", "measure"]).configuration
+    assert (chosen.xs("PTONet") == "C").all()
+    assert (chosen.xs("CHAUN") == "Original").all()
+
+
+def test_cross_host_table_compares_every_other_configuration_with_causalpfn_original():
+    rng = np.random.default_rng(6)
+    policies = len(ss.HOSTS) * len(ss.CORE)
+    point = np.zeros((policies, 3))
+    draws = rng.normal(size=(1000, policies, 3))
+    ref = ss.HOSTS.index("CausalPFN") * len(ss.CORE) + ss.CORE.index("Original")
+    better = ss.HOSTS.index("PTONet") * len(ss.CORE) + ss.CORE.index("C")
+    point[better] = 15.0
+    draws[:, better] += 15.0
+    table = ss.cross_host_table(point, draws, "joint")
+    assert len(table) == 2 * len(ss.CORE) * 3
+    assert set(table.host) == {"PTONet", "CHAUN"}
+    row = table[(table.host == "PTONet") & (table.configuration == "C") & (table.measure == "qini")].iloc[0]
+    assert row.gain == pytest.approx(15.0 - point[ref, 2])
+    assert row.simultaneous_lower > 0
+    assert (table[(table.host == "CHAUN")].simultaneous_lower < 0).all()
+
+
+def test_claims_cover_llm_history_and_selected_contrasts_without_duplicates():
+    import pandas as pd
+    from stable_confirm import contrasts
+
+    rows = []
+    selected = {"PTONet": "C", "CHAUN": "Original", "CausalPFN": "ABC"}
+    for host in ("PTONet", "CHAUN", "CausalPFN"):
+        for measure in ("qini", "yield_30"):
+            for config in ss.CORE:
+                rows.append(dict(bootstrap="joint", host=host, measure=measure, configuration=config,
+                                 selected=measure == "qini" and config == selected[host]))
+    claims, chosen = contrasts(pd.DataFrame(rows))
+    assert chosen == selected
+    keys = [(c["host"], c["configuration"], c["reference_host"], c["reference"]) for c in claims]
+    assert len(keys) == len(set(keys))
+    assert ("CausalPFN", "C", "CausalPFN", "Original") in keys
+    assert ("CausalPFN", "AC", "CausalPFN", "A") in keys
+    assert ("CausalPFN", "ABC", "CausalPFN", "Original") in keys
+    assert ("PTONet", "C", "CausalPFN", "Original") in keys
+    assert ("CHAUN", "Original", "CausalPFN", "Original") in keys
+    assert not any(c["claim"] == "Best augmentation chosen out of fold" and c["host"] in ("PTONet", "CHAUN")
+                   for c in claims)  # PTONet's choice duplicates its LLM claim; CHAUN chose Original.
+
+
+def test_one_sided_bootstrap_p_value_and_lower_bound():
+    from stable_confirm import one_sided
+
+    rng = np.random.default_rng(4)
+    p, lower = one_sided(5.0, 5.0 + rng.normal(scale=1.0, size=5000))
+    assert p < 0.001
+    assert lower == pytest.approx(5.0 - 1.645, abs=0.1)
+    p, lower = one_sided(0.5, 0.5 + rng.normal(scale=1.0, size=5000))
+    assert p > 0.2
+    assert lower < 0
+
+
+def test_chaun_keeps_the_lowest_tune_loss_checkpoint_deterministically():
+    import stable_hosts as stable
+
+    rng = np.random.default_rng(5)
+
+    def part(n):
+        x = rng.normal(size=(n, 6)).astype(np.float32)
+        t = rng.integers(0, 2, n).astype(np.int32)
+        y = (rng.random(n) < 0.3 + 0.1 * t * (x[:, 0] > 0)).astype(np.int32)
+        return x, t, y
+
+    (xa, ta, ya), (xb, tb, yb), (xc, _, _) = part(600), part(300), part(200)
+    data = {"train": dict(id=np.arange(600).astype(str), t=ta, y=ya),
+            "validation": dict(id=np.arange(300).astype(str), t=tb, y=yb),
+            "test": dict(id=np.arange(200).astype(str))}
+    bank = {"train": xa, "validation": xb, "test": xc}
+    original = stable.RULE["max_epochs"]
+    stable.RULE["max_epochs"] = 6
+    try:
+        first = stable.train_host("CHAUN", 7, bank, data)
+        second = stable.train_host("CHAUN", 7, bank, data)
+    finally:
+        stable.RULE["max_epochs"] = original
+    scores, _, record = first
+    assert record["best_epoch"] == int(np.argmin(record["tune_loss_trace"])) + 1
+    assert record["epochs_run"] <= 6
+    for part_name in ("validation", "test"):
+        assert np.isfinite(scores[part_name]).all()
+        np.testing.assert_array_equal(scores[part_name], second[0][part_name])
+
+
+def test_published_stable_tables_match_the_notebook_claims():
+    import pandas as pd
+
+    from experiments.retailhero_abcd import stable_figures as sf
+
+    tables = Path(__file__).resolve().parents[1] / "reports/x5-comparison"
+    if not (tables / "stable-test-claims.csv").is_file():
+        pytest.skip("Stable study tables are not published")
+    scores = pd.read_csv(tables / "stable-oof-scores.csv")
+    test = pd.read_csv(tables / "stable-test-scores.csv")
+    claims = pd.read_csv(tables / "stable-test-claims.csv")
+    assert (sf.oof_selection(scores).Selected == "Original").all()
+    assert not claims.confirmed.any()
+    assert len(sf.claims_table(claims)) == len(claims) == 16
+    paired = sf.transfer_table(scores, test)
+    assert len(paired) == 3 * 7 and paired[["oof_gain", "test_gain"]].notna().all().all()

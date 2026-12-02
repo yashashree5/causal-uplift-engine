@@ -1,126 +1,188 @@
-# X5 RetailHero · Four-model summary
+# SMS targeting on RetailHero: four models against the CausalPFN baseline
 
-## Five-seed results
+No model is confirmed to beat CausalPFN with the six Original customer fields. None of the eight preregistered claims passed on the 40,008 test customers. On all 171,843 customers pooled, a post hoc check, CHAUN and KANITE each found about **17 more buyers per 1,000 SMS** than the baseline when a campaign contacts 10% of customers. Adding the Qwen3 8B score did not improve any model, and the direct Qwen3 8B prompt was behind the baseline. [Executed model summary](../notebooks/retailhero_model_summary.ipynb)
 
-All **320 fits** completed. Among the validation-selected policies, CHAUN CD had the highest five-seed evaluation yield at **10% SMS reach** (**100.03 incremental buyers per 1,000 SMS**). At **30% reach**, CausalPFN D had the highest point estimate (**56.05**). All six pairwise 95% intervals include zero. [Fit coverage, hardware and time](#fit-coverage-hardware-and-time) · [Four-model notebook](../notebooks/retailhero_four_model_summary.ipynb)
+## The eight feature configurations
 
-| Policy | 10% choice | 10% validation | 10% evaluation | 30% choice | 30% validation | 30% evaluation |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| CausalPFN · Baseline | Original | 119.66 | 46.58 | Original | 53.59 | 50.38 |
-| CausalPFN · Best augmented | B | 116.10 | 69.48 | D | 81.66 | 56.05 |
-| PTONet | BD | 104.62 | 75.45 | AB | 72.33 | 51.44 |
-| CHAUN | CD | 126.25 | 100.03 | Original | 65.93 | 54.24 |
-| KANITE | BC | 108.59 | 76.36 | AB | 72.92 | 47.33 |
+Every model is fitted eight times, once for each combination of three optional feature blocks added to the same six starting fields. A configuration is named by the blocks it adds, so **AC** means Original plus A plus C, and **ABC** means all three.
 
-Each configuration was ranked by its mean validation yield across the five seeds at the specified reach. CausalPFN Baseline uses the six original fields. Its augmented policy is selected among the 15 configurations with added features. Each challenger is selected among all 16. Evaluation yields average the five seed-specific policies on the same 40,008 customers. At 10% reach each policy contacts 4,001 customers, and at 30% it contacts 12,002.
+**Original** is the six pre-SMS loyalty fields of each customer: `redeem_day`, `express_mean`, `express_total`, `points_month`, `spent_day` and `spent_after_redeem_day`. It is the starting point of every configuration and, on CausalPFN, the baseline of this report.
 
-| Comparison and detailed report | 10% gain vs augmented CausalPFN [95% interval] | 30% gain vs augmented CausalPFN [95% interval] |
-| --- | ---: | ---: |
-| [CausalPFN vs PTONet](x5-causalpfn-vs-ptonet.md) | +5.97 [−24.19, +34.49] | −4.61 [−20.02, +9.80] |
-| [CausalPFN vs CHAUN](x5-causalpfn-vs-chaun.md) | +30.55 [−0.002, +59.89] | −1.82 [−16.22, +12.71] |
-| [CausalPFN vs KANITE](x5-causalpfn-vs-kanite.md) | +6.88 [−23.75, +35.73] | −8.73 [−24.49, +6.44] |
+| Block | New columns | What it adds | How it is built |
+|---|---:|---|---|
+| **A** | 16 | Purchase history | A basket encoder is pretrained on each customer's chronological baskets to predict the next basket's spend decile. The embedding of the last basket before the SMS becomes 16 features. Pretraining uses no outcomes. |
+| **B** | 1 | A tabular uplift estimate | Two TabPFN models estimate the purchase probability with and without an SMS, and a boosted regressor is fitted to the resulting doubly robust targets. Training customers receive cross-fitted values from three inner folds. |
+| **C** | 1 | The LLM's uplift score | Qwen3 8B is fine-tuned with a LoRA adapter on 8,192 reserved customers to predict purchase, then frozen. It reads each customer's history twice, once with the SMS and once without, and C is the difference in predicted purchase probability. [Details](#how-c-is-built) |
 
-The paired, pointwise intervals use the same 5,000 treatment-stratified customer bootstrap draws across all seeds and models and condition on their fitted rankings. The evaluation cohort had been examined previously. [Five-seed selections and comparisons](x5-comparison/five-seed-selected.csv)
+- **The grid is every subset of the three blocks.** That gives Original, three single blocks, three pairs and ABC, eight in all. ABC has 24 columns: 6 + 16 + 1 + 1.
+- **Each model sees the same inputs.** PTONet, CHAUN, KANITE and CausalPFN receive identical columns for a given configuration, so a difference between models is not a difference in features.
+- **The grid separates the blocks.** Each block is present in four configurations and absent in the four that are otherwise identical. Averaging those four matched pairs gives the block's own contribution, and comparing AC with A shows whether C still helps once purchase history is included.
+- **Blocks are built without the outcomes they will be scored on.** A and B are rebuilt inside each of the five folds from that fold's training customers, and again on the full training set for the test customers. C comes from the one adapter trained on customers outside all five folds.
+- **A model adopts an addition only if it qualifies.** Out of fold, an addition qualifies when its gain over the model's own Original has a one-sided 95% lower bound above zero after adjustment for the seven additions. Otherwise the model keeps Original. No addition qualified for any model.
 
-## Fit coverage, hardware and time
+### How C is built
 
-All four models completed the same five seeds (`82718`, `20261123`, `20261124`, `20261125`, `20261126`) for each of 16 configurations. The configurations were **Original**, A, B, C, D, AB, AC, AD, BC, BD, CD, ABC, ABD, ACD, BCD, and ABCD. Each fit used 140,027 training customers and 20,004 validation customers. [ABCD feature definitions](#how-the-abcd-methods-use-purchase-history)
+C is the only block that fine-tunes a language model. The base model is Qwen3 8B, loaded in 4-bit with thinking turned off, and all of its own weights stay frozen.
 
-| Model | Device | Configurations | Seeds per configuration | Fits | Summed fit time | Median seconds per fit |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| CausalPFN | GPU | 16 | 5 | 80 | 5 h 38 m 35 s | 271.00 |
-| PTONet | CPU | 16 | 5 | 80 | 39 m 13 s | 28.32 |
-| CHAUN | CPU | 16 | 5 | 80 | 1 h 10 m 41 s | 45.69 |
-| KANITE | GPU | 16 | 5 | 80 | 1 m 03 s | 0.72 |
-| **Total** |  |  |  | **320** | **7 h 29 m 31 s** |  |
+- **The prompt.** Each customer becomes a short text of 192 to 358 tokens. It gives 18 pre-SMS summary values (the six Original fields plus counts, recency, spend, age and gender) and up to eight of the customer's most recent purchases, each as days before the SMS, amount, quantity and number of products. One sentence then states the scenario, either "The customer receives a promotional SMS." or "The customer receives no promotional SMS.", and the prompt asks whether the customer will buy after the campaign, Yes or No.
+- **The readout.** The model's preference for "Yes" over "No" at the answer position is converted to a purchase probability. No text is generated.
+- **The LoRA adapter.** LoRA adds small trainable matrices beside the frozen weights. Here it has rank 8 and scaling 16 and no dropout, and it sits on the last four of the model's 36 layers, on all seven weight matrices of each (four in attention, three in the feed-forward part). That is 28 matrices and 2.4 million trainable parameters, about 0.03% of the model.
+- **Training.** The adapter makes one pass over 8,192 reserved customers (4,098 without SMS, 4,094 with) in batches of 8, using AdamW with learning rate 0.0001 and gradient clipping at 0.5. Each customer is shown with the scenario they were actually in, and the loss is binary cross-entropy against whether they bought. Training took 11 minutes.
+- **Scoring.** With the adapter frozen, every customer is scored under both scenarios. C is the purchase probability with the SMS minus the probability without it. Scoring two prompts for each of 171,843 customers is what takes seven hours.
+- **Separation from the scored customers.** The 8,192 training customers are outside the five folds and the test cohort, so no customer's own outcome enters their C value. The same adapter scores the out-of-fold and test customers.
+- **Adapter-size check.** Three more adapters were each trained on 2,048 of the same customers and compared on 8,192 other customers. They agreed with the main adapter on 57% to 59% of the top 10% of customers, and their yields were not distinguishable from its yield. The ranking C produces therefore depends noticeably on which customers train the adapter.
 
-The workstation used an **NVIDIA GeForce RTX 4080 SUPER** (16 GB VRAM) and an **Intel Core i9-14900K**. The recorded software environment was Windows 10 (build 19045), Python 3.10.19, PyTorch 2.3.1+cu121 and CUDA 12.1. CausalPFN used the GPU for its pretrained estimator, and KANITE used it for spline-network training and scoring. PTONet and CHAUN ran on CPU. [Run environment and verified study hashes](x5-comparison/five-seed-environment.json)
+[Prompt and adapter code](../experiments/retailhero_abcd/qwen_recipe.py) · [Training and scoring](../experiments/retailhero_abcd/corrected_qwen.py)
 
-Time is the sum of the recorded wall-clock seconds for each completed host fit, including validation and scoring as recorded by its runner. Parallel jobs can overlap. For CausalPFN, the runner recorded **2.067 hours** preparing the in-context fits and **3.571 hours** on inference. CausalPFN scores each validation and evaluation customer against the training context. PTONet and CHAUN score prepared tabular features directly. KANITE prepares its spline inputs once per configuration before starting the five fit timers. CHAUN and KANITE include checkpoint replay. The sum counts each completed fit once, including previously fitted policies reused in the matched study. Shared ABCD feature construction, retries, the two CHAUN formula controls and bootstrap analysis are outside this total. [Per-fit times, validation and evaluation scores](x5-comparison/five-seed-fits.csv) · [Shared feature costs](retailhero_abcd/compute.json) · [Reproduce the five-seed report](../experiments/retailhero_abcd/five_seed_report.py)
+### How C was checked
 
-### Shared Qwen costs
+Whether C is "correct" is three separate questions, and the evidence differs for each: was it computed as described, could it have seen the outcomes, and is it any good.
 
-The 7 h 29 m 31 s above covers the 320 causal-model fits and their scoring. The two Qwen3 8B measurements have separate scopes.
+| Question | Answer | Evidence |
+|---|---|---|
+| Was C computed as described? | Yes | The model checkpoint, the tokenised prompts and the adapter are hash-checked every time they are loaded. Before the test customers were scored, 128 customers who already had scores were scored again and every value matched exactly. |
+| Could C have seen the outcomes it is scored on? | No | The adapter was trained on 8,192 customers outside the five folds and the test cohort, and the script that scores the test customers never loads an outcome. |
+| Does the model respond to the SMS sentence? | Yes, modestly | C is positive for 56% of the out-of-fold customers. It averages +0.9 percentage points and runs from about −5 to +10 points between the 1st and 99th percentiles. |
+| Is a ranking by C alone any good? | About as good as the baseline | On test, ranking customers by C alone scored 3.54 Qini against 2.96 for the baseline, a gain of +0.58 with a 95% interval of −3.06 to +4.22. At 10% reach it found 65.1 buyers per 1,000 SMS against 59.0. |
+| Does C help a model as an added feature? | No | None of the six preregistered C claims was confirmed. Averaged over the four matched pairs of configurations, C changed test Qini by −0.48 to +0.07 across the four models. |
+| Is C stable? | Only moderately | Adapters trained on other samples of 2,048 customers agreed with the main adapter on 57% to 59% of the top 10% of customers. Scores also shift slightly with how customers are batched together. |
 
-| Qwen3 8B workload | Recorded GPU time | What the run produced |
-|---|---:|---|
-| Component C | 7.51 GPU-hours | LoRA adapters and a cached uplift score from purchase forecasts under SMS and no SMS. All four models reuse this feature whenever C appears in a configuration. |
-| Direct Qwen benchmark | 59.63 GPU-minutes | A standalone ranking from one frozen-model prompt per evaluation customer (40,008 prompts). This timing covers prompt preparation, tokenization and forward passes. |
+**What was checked about the prompt.** The checks are mechanical.
 
-When reproducing a configuration from scratch, count the builds for its required features once. The selected 10% CHAUN CD and KANITE BC policies both reuse the same C scores. At 30%, all four selected policies use inputs available without C. D evaluates fixed formulas on CPU. [Feature-build ledger](retailhero_abcd/compute.json) · [Direct Qwen timing](retailhero_abcd/direct-llm-run.json)
+- No prompt was cut off. The longest is 358 tokens against a limit of 512.
+- "Yes" and "No" are each a single token, so the readout compares exactly two values.
+- The two scenarios differ by one sentence and nothing else.
+- No outcome and no real SMS assignment appears in any prompt.
 
-## Original study results at 10% and 30% reach
+**What was not checked.**
 
-The following tables preserve the earlier comparison using one CausalPFN seed, three seeds each for PTONet and KANITE, and five CHAUN seeds.
+- **Wording.** Only one prompt was ever used, so the report cannot say how much C depends on its phrasing.
+- **Purchase prediction.** The adapter is trained to predict purchase, but how well it does so on held-out customers was not measured, because only the difference between the two probabilities was saved.
 
-CausalPFN Baseline uses the six original features. At each reach, select the best augmented CausalPFN from the 15 configurations with added features. PTONet, CHAUN and KANITE each select from all 16 configurations. Selection uses 20,004 validation customers. Evaluation uses a separate cohort of 40,008 customers, with 4,001 contacted at 10% reach and 12,002 at 30%. Scores are 1,000 times the difference in purchase rates between the randomized SMS and no-SMS arms among the customers each policy selects. Higher is better.
+Two further checks would close these gaps, each taking about 20 minutes of GPU time on the 8,192 customers of the adapter-size check. The first scores them again, keeps both probabilities and reports how well they predict purchase. The second scores them with two or three rewordings of the prompt and reports how much the top 10% changes.
 
-| Policy (validation rule) | 10% choice | 10% validation | 10% evaluation | 30% choice | 30% validation | 30% evaluation |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| CausalPFN · Baseline | Original | 119.87 | 47.01 | Original | 53.42 | 50.61 |
-| CausalPFN · Best augmented | B | 117.08 | 68.71 | D | 80.68 | 56.39 |
-| PTONet | BD | 111.47 | 75.12 | A | 73.57 | 52.56 |
-| CHAUN | CD | 126.25 | 100.03 | Original | 65.93 | 54.24 |
-| KANITE | ABD | 105.48 | 81.74 | ABD | 72.92 | 55.01 |
+[Qwen3 8B alone on test](x5-comparison/stable-test-llm-alone-scores.csv) · [Adapter-size check](x5-comparison/qwen-adapter-size-audit.json) · [Test-customer scoring](../experiments/retailhero_abcd/stable_qwen_test.py)
 
-**B was the best augmented CausalPFN at 10% reach, and D at 30%.** On evaluation, B scored 21.71 buyers per 1,000 SMS above Baseline at 10%, and D scored 5.79 above Baseline at 30%. [Baseline customer-split audit](x5-causalpfn-vs-ptonet.md#why-the-causalpfn-baseline-changed-rank) · [All 128 validation scores](x5-comparison/validation.csv) · [Selected policies and paired intervals](x5-comparison/selected.csv)
+[Configuration protocol](../experiments/retailhero_abcd/PROTOCOL.md)
 
-## Original pairwise comparisons and notebooks
+## Each model's selected policy against the baseline
 
-Each difference below is the challenger’s evaluation score minus the best augmented CausalPFN’s evaluation score at the same reach (B at 10%, D at 30%). All six paired, pointwise 95% intervals include zero.
+Every model selected Original out of fold, because no feature addition qualified. The table compares each model's Original with CausalPFN Original.
 
-| Report | Executed notebook | 10% gain vs CausalPFN B [95% interval] | 30% gain vs CausalPFN D [95% interval] |
-| --- | ---: | ---: | ---: |
-| [CausalPFN vs PTONet](x5-causalpfn-vs-ptonet.md) | [Executed notebook](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) | +6.41 [−24.68, +35.73] | −3.83 [−19.60, +11.62] |
-| [CausalPFN vs CHAUN](x5-causalpfn-vs-chaun.md) | [Executed notebook](../notebooks/retailhero_chaun_vs_causalpfn.ipynb) | +31.31 [−0.32, +59.66] | −2.16 [−16.19, +12.55] |
-| [CausalPFN vs KANITE](x5-causalpfn-vs-kanite.md) | [Executed notebook](../notebooks/retailhero_kanite_vs_causalpfn.ipynb) | +13.03 [−19.43, +42.99] | −1.38 [−17.43, +14.91] |
+| Model | Test Qini gain | Test seeds ahead | Pooled 10% yield gain | Pooled Qini gain | Adjusted p (10% yield, Qini) |
+|---|---:|---:|---:|---:|---:|
+| CHAUN | +1.77 (−1.26 to +4.41) | 10/10 | **+16.8** (+0.67 to +30.19) | +1.39 (−0.04 to +2.63) | 0.017, 0.017 |
+| KANITE | +1.30 (−1.61 to +3.98) | 10/10 | **+17.5** (+1.49 to +31.00) | +0.84 (−0.57 to +2.16) | 0.011, 0.10 |
+| PTONet | −0.12 (−2.97 to +2.66) | 3/10 | +11.5 (−4.37 to +26.29) | +1.06 (−0.42 to +2.41) | 0.14, 0.14 |
 
-## How the ABCD methods use purchase history
+Qini averages incremental buyers per 1,000 customers above random targeting over reaches 1–100%. Yield is the randomized SMS group's purchase rate minus the control group's among targeted customers, per 1,000 SMS. Intervals are 95% bootstrap intervals from 5,000 resamples. On the pooled customers the baseline found 71.9 incremental buyers per 1,000 SMS at 10% reach and scored 2.36 Qini. The p-values are one-sided and Holm-adjusted for testing the two measures together. [Pooled comparison](x5-comparison/stable-pooled-versus-causalpfn.csv) · [KANITE pooled comparison](x5-comparison/stable-kanite-pooled-versus-causalpfn.csv) · [Test contrasts](x5-comparison/stable-test-scores.csv)
 
-Every model receives the same six pre-SMS loyalty summaries in **Original**. Each letter adds a feature block. The 16 configurations cover Original and all 15 combinations, up to 28 columns for ABCD.
+![Pooled gain over CausalPFN Original at 10% reach and on Qini for the summary's policies, with each stage's own gain.](x5-comparison/figures/stable-pooled-policies.png)
 
-| Block | Added columns | What the model receives |
-|---|---:|---|
-| A · History encoder | 16 | A representation of up to 32 chronological shopping baskets. A decoder learns to predict the next basket’s spend decile on training customers. Its final observed basket embedding becomes the feature vector. |
-| B · TabPFN uplift | 1 | A doubly robust uplift estimate. Separate frozen TabPFN-3.5 models estimate purchase probability in each SMS arm, then a gradient boosting regressor learns the cross-fitted treatment-effect target. |
-| C · Qwen uplift | 1 | A Qwen3 8B LoRA adapter learns from observed purchases. Given the same customer history, it forecasts purchase with and without SMS. Their difference is the feature. |
-| D · Fixed formulas | 4 | Four arithmetic features of redemption, express activity and points. Qwen3 8B proposed the expressions once. The same formulas run for every customer. |
+## How much weight the pooled result can carry
 
-For example, KANITE ABD receives the basket embedding, tabular uplift estimate and four formulas alongside its six original inputs. The hosts share the feature construction. Supervised blocks B and C use out-of-fold scores for training customers. [Feature protocol and exact formulas](../experiments/retailhero_abcd/PROTOCOL.md)
+The pooled comparison supports a lead for the neural models at 10% reach. It does not confirm one.
 
-## Original policies across four contact budgets
+- **It was chosen after the results were known.** The preregistered test is the one in the next section, and it did not confirm any claim.
+- **The two stages disagree at 10% reach.** CHAUN Original gained +9.0 out of fold and +42.6 on test, and KANITE Original +7.8 and +49.6. The baseline's own 10% yield was 75.8 out of fold and 59.0 on test, which enlarges every 10% gain measured on test. On Qini the stages agree.
+- **The customers are not fresh.** The out-of-fold customers were used to select each model's policy, and an earlier study had already evaluated these configurations on the test customers.
+- **The lead is not specific to one configuration.** Across all 31 policies, six have a pooled 10% interval above zero, all of them PTONet, CHAUN or KANITE policies.
+- **KANITE joined afterwards.** It was fitted in the same design after the test results were known, so all of its results are descriptive. 199 of its 480 fits were still improving slowly at the 50-epoch limit.
 
-Each row keeps its configuration fixed across all four budgets. This lets readers distinguish a change in the customers contacted from a change in the chosen configuration.
+## Preregistered claims on the test customers
 
-| Selected policy | 10% | 20% | 30% | 50% |
-| --- | ---: | ---: | ---: | ---: |
-| CausalPFN Baseline | 47.01 | 45.74 | 50.61 | 37.28 |
-| CausalPFN B | 68.71 | 59.03 | 45.25 | 39.23 |
-| CausalPFN D | 92.83 | 69.61 | 56.39 | 46.33 |
-| PTONet BD | 75.12 | 62.48 | 48.82 | 41.70 |
-| PTONet A | 96.48 | 70.84 | 52.56 | 43.12 |
-| CHAUN CD | 100.03 | 75.23 | 60.72 | 43.38 |
-| CHAUN Original | 83.86 | 67.48 | 54.24 | 43.26 |
-| KANITE ABD | 81.74 | 65.26 | 55.01 | 44.49 |
+Eight Qini claims were written down, and every test prediction was locked, before any test outcome was read. None was confirmed.
 
-[All 16 configurations for all four models, including Qini and AUUC](retailhero_abcd/kanite/grid.csv)
+| Claim | Model | Test Qini gain | Holm p |
+|---|---|---:|---:|
+| Qwen3 8B score added to Original | PTONet | +0.99 | 0.76 |
+| Qwen3 8B score added to Original | CHAUN | −0.88 | 1 |
+| Qwen3 8B score added to Original | CausalPFN | −0.27 | 1 |
+| Qwen3 8B score added to purchase history | PTONet | −0.11 | 1 |
+| Qwen3 8B score added to purchase history | CHAUN | −1.00 | 1 |
+| Qwen3 8B score added to purchase history | CausalPFN | −1.19 | 1 |
+| Selected policy against CausalPFN Original | PTONet | −0.12 | 1 |
+| Selected policy against CausalPFN Original | CHAUN | +1.77 | 0.70 |
 
-## Shared direct LLM benchmark
+On test Qini, 6 of 8 PTONet configurations, 7 of 8 CHAUN configurations, all 8 KANITE configurations and 5 of 7 CausalPFN additions scored above the baseline, and every 95% interval includes zero. [Preregistration](x5-comparison/stable-preregistration.json) · [Test claims](x5-comparison/stable-test-claims.csv)
 
-Frozen Qwen3 8B ranks each customer once from their pre-SMS history. It answers one question about the expected purchase effect of an SMS, and its probabilities over nine possible answers determine the ranking. The same ranking serves as a standalone benchmark for all four models. Component C uses a trained adapter and two purchase forecasts and can also be evaluated on its own.
+![Test Qini gain of every configuration of each model over CausalPFN Original.](x5-comparison/figures/stable-test-overview.png)
 
-| Standalone policy | 10% | 20% | 30% | 50% |
-|---|---:|---:|---:|---:|
-| Direct Qwen3 8B | 48.72 | 36.39 | 37.61 | 35.34 |
-| Component C alone | 50.52 | 37.86 | 34.14 | 36.74 |
-| Random targeting | 33.24 | 33.24 | 33.24 | 33.24 |
+## What the added features and the LLM contribute
 
-Direct Qwen’s estimated gain over random targeting was +15.48 at 10% (paired 95% interval −13.88 to +45.28) and +4.37 at 30% (−10.42 to +19.32). [Direct LLM protocol and results](retailhero_abcd/DIRECT_LLM.md) · [Scores at all budgets](retailhero_abcd/direct-llm-scores.csv)
+- **No addition qualified out of fold** for any model on any measure, after adjustment for the seven additions. The rule uses the joint customer-and-seed bootstrap.
+- **The additions that led on test were mostly not the ones that led out of fold.** On test the leaders were KANITE AC (+2.43 Qini), PTONet AB (+2.37), CausalPFN AB (+1.74) and CHAUN A (+1.48). On all customers pooled they fell to +1.36, +1.47, +0.76 and +0.88. The additions that led out of fold were PTONet C, CHAUN B, KANITE ABC and CausalPFN AB, which gained +0.87, +1.38, +1.50 and +1.74 on test. Only for CausalPFN did the same addition lead in both stages.
+- **The Qwen3 8B score added nothing reliable.** On test Qini it moved PTONet from −0.12 to +0.87 against the baseline, left KANITE at +1.33 against +1.30, moved CHAUN from +1.77 to +0.90 and put CausalPFN 0.27 below the baseline.
+- **The direct Qwen3 8B prompt was behind the baseline** on test: −0.79 Qini, −10.3 buyers per 1,000 SMS at 10% reach and −14.1 at 30%. It shared 14% of its top-10% targets with the baseline.
 
-![Paired differences between direct Qwen and six targeting policies at 10% reach](retailhero_abcd/figures/direct_llm_paired_gains_10pct.png)
+![Extra incremental buyers over CausalPFN Original at every campaign size, for five groups of policies.](x5-comparison/figures/stable-test-reach.png)
 
-## Study design and uncertainty
+## Study design
 
-The original studies trained on 140,027 customers. This follow-up reselects configurations from frozen fits using validation scores only. PTONet and KANITE originally chose checkpoints at 30% reach and CHAUN at 10%. CausalPFN uses one archived seed per configuration, PTONet and KANITE use three, and CHAUN uses five. Scores average the seed-specific policy values. The intervals use 5,000 common treatment-stratified customer bootstrap draws and condition on the fitted policies. The evaluation cohort was previously examined, and 50% reach was added in follow-up. Independent campaign data would be needed to establish whether the observed ranking generalizes.
+Of 140,027 training customers, 8,192 were reserved to train a single Qwen3 8B adapter, which was then held fixed. The other 131,835 formed five folds for out-of-fold selection. The claims were tested on 40,008 separate customers.
 
-The original planned comparisons used CausalPFN Baseline. PTONet A gained +1.95 at 30%, CHAUN CD gained +53.02 at 10%, and KANITE ABD gained +4.40 at 30%. Each pairwise report retains the corresponding adjusted inference. [PTONet contrasts](retailhero_abcd/comparisons.csv) · [CHAUN contrasts](retailhero_abcd/chaun/comparisons.csv) · [KANITE contrasts](retailhero_abcd/kanite/primary.csv) · [Reproduce the two-budget selection and paired intervals](../experiments/retailhero_abcd/reach_selection.py)
+Each model has the eight configurations described at the top of this page.
+
+**A fourth feature block is not reported.** The runs also fitted every configuration with a block of four arithmetic formulas. Its formulas have to be generated again before they can be interpreted, so this report and the notebooks leave it out, and the published tables hold the eight configurations above. No preregistered claim involved it. The out-of-fold bounds here adjust for the seven reported additions. The preregistered selection adjusted for all fifteen fitted additions and also chose Original for every model. Adjusting for fewer additions gives slightly higher bounds, and one of them crosses zero: on the customer-only bootstrap, which the selection rule does not use, KANITE ABC at 30% reach has a lower bound of +0.02 instead of −1.21. On the joint bootstrap its bound is −0.67.
+
+PTONet, CHAUN and KANITE train for up to 50 epochs on ten seeds and keep the epoch with the lowest loss on the tuning customers. Each policy averages a customer's rank over the ten seeds. CausalPFN has no training epochs and is fitted once. Customers are ranked within their fold or within the test cohort. The pooled comparison computes each measure inside the five folds and the test cohort and averages the six groups by customer count.
+
+The same ten training seeds serve every model: 82718 and 20261123 to 20261201. [Experiment design](../experiments/retailhero_abcd/README.md) · [Fit records](x5-comparison/stable-fits.csv) · [KANITE fit records](x5-comparison/stable-kanite-fits.csv)
+
+## Compute time and environment
+
+The results on this page took about **12 hours 20 minutes** of wall-clock time on one workstation, in three runs. The Qwen3 8B score is the largest cost: about 9 hours 20 minutes across the first two runs.
+
+| Run | What it did | Wall-clock time |
+|---|---|---:|
+| Feature run, 30 November | Built A, B and C for the 131,835 out-of-fold customers | 7 h 47 min |
+| Preregistered run, 1 December | Test features, the PTONet, CHAUN and CausalPFN fits and both scoring steps | 2 h 45 min |
+| KANITE run, 1 December | The KANITE fits | 1 h 48 min |
+
+| Step | Fits reported here | Device | Wall-clock time |
+|---|---:|---|---:|
+| **Feature run** | | | **7 h 47 min** |
+| A and B for the five folds | | CPU and GPU | 9 min |
+| C: training the Qwen3 8B adapter on 8,192 customers | | GPU | 11 min |
+| C: scoring 131,835 out-of-fold customers | | GPU | 5 h 18 min |
+| C: adapter-size check with three smaller adapters | | GPU | 2 h 6 min |
+| **Preregistered run** | **1,008** | | **2 h 45 min** |
+| Test features: A 8 min, B 6 min, C 1 h 44 min of scoring 40,008 customers | | CPU and GPU | 1 h 52 min |
+| PTONet and CHAUN, out of fold | 800 | CPU | 1 h 42 min |
+| CausalPFN, out of fold | 40 | CPU fit, GPU inference | 1 h 26 min |
+| PTONet and CHAUN, test stage | 160 | CPU | 28 min |
+| CausalPFN, test stage | 8 | CPU fit, GPU inference | 8 min |
+| Out-of-fold scoring with 5,000 resamples | | CPU | 4 min |
+| Test scoring with 5,000 resamples | | CPU | 2 min |
+| **KANITE run**, out of fold and test stage | **480** | CPU | **1 h 48 min** |
+
+Steps inside a run overlapped, so the rows of the preregistered run add up to more than its total. Each fitting step also fitted the configurations of the fourth block that is not reported, so it ran twice the fits listed and its time covers both halves. The neural models ran 24 fits at a time, which is why the out-of-fold fits finish in under two hours. The times come from the timestamps of the saved fits and logs and are accurate to about a minute. The feature run belongs to the earlier study, whose out-of-fold feature blocks the latest run reused. That study's own model fits, which the latest run replaced, are not counted. The later descriptive scoring, which covers the views by campaign size, the pooled comparison and KANITE, took a few minutes per script. The notebooks and this page read the published tables and run on CPU in seconds.
+
+| Environment | |
+|---|---|
+| Processor | Intel Core i9-14900K, 24 cores and 32 threads |
+| Memory | 64 GB |
+| Graphics card | NVIDIA GeForce RTX 4080 SUPER, 16 GB |
+| Operating system | Windows 10, build 19045 |
+| Python | 3.10.19 |
+| Libraries for fits and scoring | PyTorch 2.3.1 with CUDA 12.1, NumPy 1.26.4, pandas 2.2.3, scikit-learn 1.5.2, numba 0.68.1 |
+| Libraries for Qwen3 8B | A separate environment: PyTorch 2.11.0 with CUDA 12.8, Transformers 5.10.0, PEFT 0.18.1, bitsandbytes 0.49.2. The model is loaded in 4-bit. |
+| Parallelism | 24 worker processes for the neural fits, deterministic PyTorch algorithms, 16 to 24 threads for scoring |
+
+[Fit records](x5-comparison/stable-fits.csv) · [KANITE fit records](x5-comparison/stable-kanite-fits.csv)
+
+## Where to read more
+
+| Question | Notebook |
+|---|---|
+| All four models side by side | [Model summary](../notebooks/retailhero_model_summary.ipynb) |
+| PTONet in detail | [PTONet](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) |
+| CHAUN in detail | [CHAUN](../notebooks/retailhero_chaun_vs_causalpfn.ipynb) |
+| KANITE in detail | [KANITE](../notebooks/retailhero_kanite_vs_causalpfn.ipynb) |
+| CausalPFN with added features | [CausalPFN additions](../notebooks/retailhero_causalpfn_augmented_vs_causalpfn.ipynb) |
+
+Each scoring script reproduces published contrasts from the same resamples before it scores anything new. `python experiments/retailhero_abcd/comparison_figures.py --stable` copies the three charts on this page from the executed model summary.
+
+## Earlier studies
+
+The earlier ten-seed study chose each checkpoint by tuning yield at one reach, which let a checkpoint win on noise. Its selections were not confirmed by the latest run. Its pages are kept for reference. [Earlier ten-seed study](archive/x5-earlier-ten-seed-study.md) · [PTONet](archive/x5-causalpfn-vs-ptonet.md) · [CHAUN](archive/x5-causalpfn-vs-chaun.md) · [KANITE five-seed benchmark](archive/x5-causalpfn-vs-kanite.md) · [Archived summary notebook](../notebooks/archive/retailhero_earlier_studies_summary.ipynb) · [Archived PTONet notebook](../notebooks/archive/retailhero_ptonet_earlier_studies.ipynb) · [Archived CHAUN notebook](../notebooks/archive/retailhero_chaun_earlier_studies.ipynb)

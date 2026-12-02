@@ -1,14 +1,10 @@
 # X5 RetailHero experiment archive
 
-The four reports are organized by model. [Four-model summary](../README.md) · [CausalPFN vs PTONet](../x5-causalpfn-vs-ptonet.md) · [CausalPFN vs CHAUN](../x5-causalpfn-vs-chaun.md) · [CausalPFN vs KANITE](../x5-causalpfn-vs-kanite.md)
-
-This archive contains the configuration tables, notebooks, and reproducibility records behind those reports. [CHAUN comparison notebook](../../notebooks/retailhero_chaun_vs_causalpfn.ipynb)
-
-Explore the configuration scores, budget profiles and paired comparisons in the [ABCD results notebook](../../notebooks/retailhero_ptonet_vs_causalpfn.ipynb).
+This archive records the ABCD feature experiment and its registered comparisons. [CHAUN evaluation archive](chaun/REPORT.md) · [KANITE evaluation archive](kanite/REPORT.md)
 
 A frozen Qwen3 8B estimates the SMS effect directly from each customer's purchase history. The follow-up evaluates its ranking alongside the baseline and all four components for both PTONet and CausalPFN. [Standalone LLM comparison](DIRECT_LLM.md)
 
-At 30% reach, PTONet with all four components gained an estimated **8.19 incremental buyers per 1,000 SMS** over baseline PTONet. CausalPFN with the same components gained **0.41** over baseline CausalPFN. Both paired 95% intervals include zero. Across all seven prespecified comparisons, none established a gain after the Holm correction. [Registered comparisons and full report](../x5-causalpfn-vs-ptonet.md)
+At 30% reach, PTONet with all four components gained an estimated **8.19 incremental buyers per 1,000 SMS** over baseline PTONet. CausalPFN with the same components gained **0.41** over baseline CausalPFN. Both paired 95% intervals include zero. Across all seven prespecified comparisons, none established a gain after the Holm correction. [Registered comparisons](comparisons.csv) · [Evaluation metadata](results.json)
 
 | Model at 30% reach | Baseline score | Full-model score | Full-model gain | Paired 95% interval for gain | Holm-adjusted p |
 |---|---:|---:|---:|---:|---:|
@@ -19,7 +15,7 @@ At 30% reach, PTONet with all four components gained an estimated **8.19 increme
 
 ![Gain over each model’s baseline at four budgets](figures/budget_gains.png)
 
-[Component contributions and paired changes in gain](../x5-causalpfn-vs-ptonet.md#what-each-component-contributes-at-each-sms-budget) · [All budget-pair estimates](budget-changes.csv)
+[Component contributions](factorial-effects.csv) · [All budget-pair estimates](budget-changes.csv)
 
 ## Reading the scores
 
@@ -47,7 +43,6 @@ The gains chart compares the baseline, full configuration and highest-scoring co
 
 | File | What to check |
 |---|---|
-| [Full report](../x5-causalpfn-vs-ptonet.md) | Registered comparisons, component removals, standalone uplift scores, costs and interpretation. |
 | [Decision table](decision-table.csv) | Archived scores from the original evaluation. The report presents 16 configurations per model across four budgets. Each row includes the absolute score and the gain versus that model’s baseline. |
 | [Paired comparisons](comparisons.csv) | 220 comparisons with estimates, paired uncertainty and comparison family. |
 | [Factorial effects](factorial-effects.csv) | 32 average effects, each computed across eight matched configuration pairs. |
@@ -62,4 +57,4 @@ These files support review of the aggregate outcomes. Reproducing scores from in
 
 The original evaluator ranks customers, calculates each seed’s targeting score, and uses the same 5,000 customer resamples for every policy. Its source matches the SHA-256 recorded when the predictions were locked. The 50% extension applies that evaluator to the same rankings and checks that every earlier score and bootstrap draw is preserved. [Historical evaluator](source/evaluate.py.txt) · [50% extension](source/add_top50.py.txt)
 
-The report script summarizes the measured compute. The plotting snapshot preserves the original study charts. The results notebook generates the updated figures. These source snapshots preserve the exact Python used in the study. [Report and compute source](source/publish.py.txt) · [Chart source](source/plot_results.py.txt)
+The report script summarizes the measured compute. The plotting snapshot preserves the original study charts. These source snapshots preserve the exact Python used in the study. [Report and compute source](source/publish.py.txt) · [Chart source](source/plot_results.py.txt)

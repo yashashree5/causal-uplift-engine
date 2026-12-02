@@ -1,27 +1,51 @@
 # X5 RetailHero notebooks
 
-| Analysis | Executed notebook | Report |
-|---|---|---|
-| Four-model summary and shared direct Qwen benchmark | [Four-model notebook](retailhero_four_model_summary.ipynb) | [Summary](../reports/README.md) |
-| CausalPFN vs PTONet | [PTONet notebook](retailhero_ptonet_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-ptonet.md) |
-| CausalPFN vs CHAUN | [CHAUN notebook](retailhero_chaun_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-chaun.md) |
-| CausalPFN vs KANITE | [KANITE notebook](retailhero_kanite_vs_causalpfn.ipynb) | [Comparison](../reports/x5-causalpfn-vs-kanite.md) |
+Start with the [model summary](retailhero_model_summary.ipynb). It asks which customer ranking to use for an SMS campaign and covers the latest run for PTONet, CHAUN and CausalPFN, and for KANITE, which was fitted in the same design afterwards. The four models share 131,835 customers in five held-out folds and a separate test cohort of 40,008 customers. PTONet, CHAUN and KANITE use ten equally weighted training seeds for each of eight configurations: Original and every combination of purchase history (A), the TabPFN uplift estimate (B) and the Qwen3 8B score (C). The notebooks run on CPU from the published tables.
 
-Each notebook opens with the completed five-seed results at 10% and 30% SMS reach, followed by the earlier study. Each comparison reports CausalPFN Baseline and uses the best augmented CausalPFN as the reference. The notebooks run on CPU. Their timing tables show the devices used for the original fits. The four-model notebook also shows the two Qwen workloads timed separately. [Five-seed fit records](../reports/x5-comparison/five-seed-fits.csv) · [Five-seed selections](../reports/x5-comparison/five-seed-selected.csv) · [Shared Qwen costs](../reports/README.md#shared-qwen-costs)
+In the latest run, PTONet and CHAUN were refit with one loss-based checkpoint rule, CausalPFN was added as a third model with the same configurations, and eight preregistered Qini claims were tested on the 40,008 separate customers. None was confirmed. KANITE was not part of the preregistered study. It was fitted afterwards with the same folds, seeds, configurations and checkpoint rule, and its results are descriptive. [Preregistration](../reports/x5-comparison/stable-preregistration.json) · [Test claims](../reports/x5-comparison/stable-test-claims.csv)
 
-Open **Five-seed ranges across SMS budgets** in any X5 notebook to see mean yield and the five-seed minimum and maximum at 10%, 20%, 30% and 50% reach. The companion plot shows paired 95% intervals for gains over each model’s Baseline. Edit `CONFIGS_BY_MODEL` to view other configurations. [Range table for all 16 configurations](../reports/x5-comparison/five-seed-ranges.csv)
+| Notebook | What it answers |
+|---|---|
+| [Model summary](retailhero_model_summary.ipynb) | How large is each model's gain over the CausalPFN baseline, measured six ways, which additions qualify out of fold, and does checkpoint tuning predict held-out yield? |
+| [PTONet analysis](retailhero_ptonet_vs_causalpfn.ipynb) | Does PTONet beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [CHAUN analysis](retailhero_chaun_vs_causalpfn.ipynb) | Does CHAUN beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [KANITE analysis](retailhero_kanite_vs_causalpfn.ipynb) | Does KANITE, refit in the latest run's design, beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [CausalPFN with added features](retailhero_causalpfn_augmented_vs_causalpfn.ipynb) | Do purchase history, the TabPFN estimate or the Qwen3 8B score improve on CausalPFN with the six Original fields, on test, across customer groups and campaign sizes, and on all 171,843 customers pooled? |
 
-The **Validation and evaluation** plots show all 16 configurations at 10% and 30% reach and mark the validation-selected configurations. **Per-seed gains for every configuration** shows the five individual gains and their mean at both reaches. Edit `SEED_REACHES` to include 20% and 50%. Each pairwise notebook also covers component contributions and removal, budget changes, same-input differences, and ranking quality. [Individual seed scores](../reports/x5-comparison/five-seed-scores.csv)
+The four model notebooks have the same sections. Each opens with the model's configurations against CausalPFN Original on test, reads the comparison by campaign size, training seed, customer group and swapped customers, pools all 171,843 customers, and ends with the out-of-fold selection, the contribution of each feature block and the checkpoints.
 
-To explore a notebook locally, run these commands from the repository root and select **Run All Cells**.
+## How the published tables are produced
+
+Every notebook reads the tables under `reports/x5-comparison/` whose names start with `stable-`. Run these from the repository root after the fits.
+
+| Script | What it does |
+|---|---|
+| `experiments/retailhero_abcd/stable_baseline.py` | Computes the further views of each policy's gain over CausalPFN Original from the locked test predictions: by reach, by training seed and among the customers only one ranking targets. It also scores the direct Qwen3 8B prompt and the Qwen3 8B score used alone. |
+| `experiments/retailhero_abcd/stable_pooled.py` | Computes the post hoc pooled comparison of every policy with the baseline on all 171,843 customers. |
+| `experiments/retailhero_abcd/stable_kanite.py` and `stable_kanite_scores.py` | Fit KANITE in the study's design and score it with the same code and resamples. |
+| `experiments/retailhero_abcd/stable_reported.py` | Names the configurations that are reported and recalculates the out-of-fold selection bounds over them. |
+| `experiments/retailhero_abcd/stable_report.py` and `stable_kanite_scores.py --publish-only` | Publish the tables for the reported configurations. |
+
+The views by reach, seed and swapped customers and the pooled comparison are descriptive and were not preregistered.
+
+To explore the notebooks locally, install the analysis dependencies and start JupyterLab from the repository root.
 
 ```sh
 python -m pip install -e ".[analysis]"
 python -m jupyterlab notebooks
 ```
 
-In the PTONet and CHAUN study sections, set `REACH` to explore a particular SMS budget or change `BUDGET_CONFIGS` to follow individual configurations. The CHAUN study also has an [HTML snapshot](retailhero_chaun_vs_causalpfn.html). [Published evaluation grid](../reports/retailhero_abcd/kanite/grid.csv) · [Shared validation scores](../reports/x5-comparison/validation.csv)
+## Archived notebooks
 
-## Archived baseline notebooks
+These cover studies that the latest run superseded. They are kept as they were and are not re-executed.
 
-[Criteo](archive/baseline_criteo.ipynb) and [Hillstrom](archive/baseline_hillstrom.ipynb) contain the executed CausalPFN baseline reproductions.
+| Notebook | What it holds |
+|---|---|
+| [Earlier studies summary](archive/retailhero_earlier_studies_summary.ipynb) | The earlier ten-seed study, the KANITE and CausalPFN benchmark and the direct Qwen3 8B prompt. |
+| [PTONet earlier studies](archive/retailhero_ptonet_earlier_studies.ipynb) | The PTONet notebook as it stood on 1 December, with the earlier ten-seed and five-seed studies. |
+| [CHAUN earlier studies](archive/retailhero_chaun_earlier_studies.ipynb) | The CHAUN notebook as it stood on 1 December, with the earlier ten-seed and five-seed studies. |
+| [KANITE five-seed benchmark](archive/retailhero_kanite_five_seed_benchmark.ipynb) | KANITE and CausalPFN in KANITE's earlier five-seed study on the 40,008 evaluation customers. |
+
+## Data and benchmark notebooks
+
+The [RetailHero data exploration](../eda/x5_eda.ipynb) covers the raw tables, treatment assignment and purchase outcomes. The [Criteo](archive/baseline_criteo.ipynb) and [Hillstrom](archive/baseline_hillstrom.ipynb) notebooks reproduce CausalPFN benchmarks on those datasets.

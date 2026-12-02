@@ -1,6 +1,10 @@
-"""Render the X5 pairwise report figures from the published aggregate scores."""
+"""Refresh the historical pairwise figures or the corrected summary's report images."""
 
+import argparse
+import base64
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -77,7 +81,56 @@ def scatter(host, grid, validation, selected):
     plt.close(fig)
 
 
-if __name__ == "__main__":
+def export_corrected_summary(notebook, destination):
+    """Copy the executed summary figures so the report displays the same charts."""
+    cells = [c for c in json.loads(notebook.read_bytes())["cells"] if c["cell_type"] == "code"]
+    figure_files = {
+        "selection_figure": ("corrected-oof-selection.png",),
+        "seed_gain_figure": ("corrected-oof-seed-gains-10pct.png", "corrected-oof-seed-gains-30pct.png"),
+    }
+    destination.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination) as tmp:
+        staged = Path(tmp)
+        for function, names in figure_files.items():
+            outputs = [o for c in cells if f"{function}(" in "".join(c["source"]) for o in c["outputs"]]
+            images = [o["data"]["image/png"] for o in outputs if "image/png" in o.get("data", {})]
+            if len(images) != len(names):
+                raise ValueError(f"Execute the summary notebook to produce {len(names)} {function} plots")
+            for name, encoded in zip(names, images, strict=True):
+                (staged / name).write_bytes(base64.b64decode("".join(encoded), validate=True))
+        for path in staged.iterdir():
+            path.replace(destination / path.name)
+
+
+STABLE_FIGURES = {
+    "baseline-overview": "stable-test-overview.png",
+    "baseline-reach": "stable-test-reach.png",
+    "pooled-policies": "stable-pooled-policies.png",
+}
+
+
+def export_stable_summary(notebook, destination):
+    """Copy the model summary's charts of the latest run, so the report shows what the notebook executed."""
+    cells = {c["id"]: c for c in json.loads(notebook.read_bytes())["cells"] if c["cell_type"] == "code"}
+    destination.mkdir(parents=True, exist_ok=True)
+    for cell_id, name in STABLE_FIGURES.items():
+        images = [o["data"]["image/png"] for o in cells[cell_id]["outputs"] if "image/png" in o.get("data", {})]
+        if not images:
+            raise ValueError(f"Execute the model summary to produce the {cell_id} chart")
+        (destination / name).write_bytes(base64.b64decode("".join(images[0]), validate=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--corrected", action="store_true", help="Export the archived summary's figures")
+    parser.add_argument("--stable", action="store_true", help="Export the model summary's figures")
+    args = parser.parse_args()
+    if args.stable:
+        export_stable_summary(REPORTS.parent / "notebooks/retailhero_model_summary.ipynb", FIGURES)
+        return
+    if args.corrected:
+        export_corrected_summary(REPORTS.parent / "notebooks/archive/retailhero_earlier_studies_summary.ipynb", FIGURES)
+        return
     FIGURES.mkdir(parents=True, exist_ok=True)
     grid = pd.read_csv(REPORTS / "retailhero_abcd/kanite/grid.csv")
     validation = pd.read_csv(TABLES / "validation.csv")
@@ -85,3 +138,7 @@ if __name__ == "__main__":
     for host in ("PTONet", "CHAUN", "KANITE"):
         heatmaps(host, grid)
         scatter(host, grid, validation, selected)
+
+
+if __name__ == "__main__":
+    main()

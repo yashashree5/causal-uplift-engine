@@ -1,0 +1,93 @@
+{
+  "created_before_test_outcomes": true,
+  "locked_predictions_sha256": "10531c9604660dbefbeaa77591a187298b7a228df723fe83ca4bb32fd155323e",
+  "oof_scores_sha256": "f068de8a44c844c768ecf510f5ffaab8042d219c7c7b6541b40793e36ae6c67e",
+  "oof_complete_sha256": "64245fece59df99bb4067ab4f87a8b799763c42c18129afb2b02b41eea89b620",
+  "baseline": "CausalPFN with the six Original pre-SMS fields",
+  "policy": "PTONet and CHAUN: seed ensemble that averages each customer's rank across ten seeds and ranks once. CausalPFN: one deterministic fit. Ties are broken by customer ID.",
+  "measures": {
+    "qini": "Incremental buyers per 1,000 customers above random targeting, averaged over reaches 1%-100% (primary)",
+    "yield_30": "Incremental buyers per 1,000 SMS among the top 30% of test customers (secondary)",
+    "yield_10": "Incremental buyers per 1,000 SMS among the top 10% of test customers (exploratory)"
+  },
+  "out_of_fold_selection": {
+    "measure": "qini",
+    "bootstrap": "joint",
+    "selected": {
+      "PTONet": "Original",
+      "CHAUN": "Original",
+      "CausalPFN": "Original"
+    }
+  },
+  "claims": [
+    {
+      "claim": "LLM score added",
+      "host": "PTONet",
+      "configuration": "C",
+      "reference_host": "PTONet",
+      "reference": "Original"
+    },
+    {
+      "claim": "LLM score added on top of purchase history",
+      "host": "PTONet",
+      "configuration": "AC",
+      "reference_host": "PTONet",
+      "reference": "A"
+    },
+    {
+      "claim": "LLM score added",
+      "host": "CHAUN",
+      "configuration": "C",
+      "reference_host": "CHAUN",
+      "reference": "Original"
+    },
+    {
+      "claim": "LLM score added on top of purchase history",
+      "host": "CHAUN",
+      "configuration": "AC",
+      "reference_host": "CHAUN",
+      "reference": "A"
+    },
+    {
+      "claim": "LLM score added",
+      "host": "CausalPFN",
+      "configuration": "C",
+      "reference_host": "CausalPFN",
+      "reference": "Original"
+    },
+    {
+      "claim": "LLM score added on top of purchase history",
+      "host": "CausalPFN",
+      "configuration": "AC",
+      "reference_host": "CausalPFN",
+      "reference": "A"
+    },
+    {
+      "claim": "Best out-of-fold policy against the CausalPFN baseline",
+      "host": "PTONet",
+      "configuration": "Original",
+      "reference_host": "CausalPFN",
+      "reference": "Original"
+    },
+    {
+      "claim": "Best out-of-fold policy against the CausalPFN baseline",
+      "host": "CHAUN",
+      "configuration": "Original",
+      "reference_host": "CausalPFN",
+      "reference": "Original"
+    }
+  ],
+  "families": {
+    "primary": "qini",
+    "secondary": "yield_30"
+  },
+  "rule": "Each claim tests gain over its reference on the same test customers, one-sided, with joint customer-and-seed bootstrap p-values (5,000 paired draws) and a Holm adjustment across the claims within each family at alpha 0.05. yield_10 and every other configuration are descriptive.",
+  "bootstrap": {
+    "reps": 5000,
+    "customer_seed": 60270,
+    "seed_draw_seed": 60271,
+    "customers": "resampled within treatment arm",
+    "seeds": "ten seeds resampled with replacement; CausalPFN is unaffected"
+  },
+  "caveat": "An earlier study in this repository evaluated these configurations on the same 40,008 test customers, so this cohort is not pristine. No fit, checkpoint or selection in the stable study used it."
+}

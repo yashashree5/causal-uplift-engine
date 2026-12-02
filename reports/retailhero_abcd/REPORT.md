@@ -1,3 +1,3 @@
-# X5 RetailHero · CausalPFN vs PTONet
+# X5 RetailHero · ABCD feature evaluation archive
 
-The full report, including the original tables, figures and registered comparisons, is now published under its model names. [Read CausalPFN vs PTONet](../x5-causalpfn-vs-ptonet.md) · [Four-model overview and all three comparisons](../README.md)
+The archive guide describes the 40,008-customer evaluation of the feature configurations for PTONet and CausalPFN. [Experiment archive](README.md) · [Configuration scores](decision-table.csv) · [Registered and exploratory comparisons](comparisons.csv)

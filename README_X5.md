@@ -71,7 +71,7 @@ and settings are unchanged.
 - **Sample** keeps 1% of unique `client_id`s, chosen by hash rank with seed 82718, and **all** rows of each chosen client. The current
   sample has 4,002 of 400,162 clients and 447,380 purchase rows. Two independent runs produced identical files.
 - **EDA** writes tables, figures and `summary.json` to `eda/outputs/<mode>/`. The notebook and the CLI run the same code. The
-  notebook has 13 code cells and carries the outputs of the full-data run; it is the only `.ipynb` in `eda/`.
+  notebook carries the tables and figures from the full-data run and is the only `.ipynb` in `eda/`.
 - **Findings** is generated, never edited by hand. Every number is read from the full-data output files, and the generator refuses
   outputs from a sample run.
 

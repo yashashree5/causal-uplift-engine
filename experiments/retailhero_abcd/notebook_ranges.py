@@ -44,7 +44,7 @@ def plot_ranges(table, configurations):
         for ax in (scores, gains):
             ax.set_xticks([10, 20, 30, 50], ["10%", "20%", "30%", "50%"])
             ax.grid(axis="y", alpha=0.2)
-    axes[0, 0].set_title("Evaluation yield · five-seed min–max")
+    axes[0, 0].set_title("Historical evaluation yield · five-seed min–max")
     axes[0, 1].set_title("Gain over Baseline · paired 95% interval")
     for ax in axes[-1]:
         ax.set_xlabel("SMS reach")

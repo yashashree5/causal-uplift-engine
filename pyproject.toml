@@ -52,6 +52,24 @@ select = ["E", "F", "I", "B", "UP"]
 "ingestion/**" = ["E501"]
 "streaming/**" = ["E501"]
 "tests/x5/**" = ["E501"]
+# X5 experiment sources are fingerprinted into the saved fits and scores they produced, so reflowing a line would
+# break the verification of those outputs. Line length is not enforced in that directory.
+"experiments/retailhero_abcd/**" = ["E501"]
+# These scripts import run.py first so it sets thread limits before torch loads, or keep sibling modules in their
+# own group. Sorting their imports would change that order.
+"experiments/retailhero_abcd/chaun_checkpoint_audit.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/corrected_inputs.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/corrected_qwen.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/corrected_selection.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/stable_causalpfn.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/stable_confirm.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/stable_confirm_inputs.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/stable_qwen_test.py" = ["E501", "I001"]
+"experiments/retailhero_abcd/stable_scores.py" = ["E501", "I001"]
+# Notebook cells put the repository on the import path before importing project code, and keep display code compact.
+"notebooks/**" = ["E402", "E501", "I001"]
+# Archived notebooks are kept exactly as they were executed.
+"notebooks/archive/**" = ["B905", "E402", "E501", "I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
