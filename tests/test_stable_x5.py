@@ -330,3 +330,19 @@ def test_published_stable_tables_match_the_notebook_claims():
     assert len(sf.claims_table(claims)) == len(claims) == 16
     paired = sf.transfer_table(scores, test)
     assert len(paired) == 3 * 3 and paired[["oof_gain", "test_gain"]].notna().all().all()
+
+
+def test_tabpfn_runner_stops_unless_the_checkpoint_is_the_pinned_file(tmp_path):
+    import hashlib
+
+    import stable_learners
+
+    checkpoint = tmp_path / "checkpoint.safetensors"
+    checkpoint.write_bytes(b"pinned weights")
+    pinned = hashlib.sha256(b"pinned weights").hexdigest()
+    assert stable_learners.verified_checkpoint(checkpoint, pinned) == pinned
+    checkpoint.write_bytes(b"replacement at the same path")
+    with pytest.raises(ValueError, match="not the pinned one"):
+        stable_learners.verified_checkpoint(checkpoint, pinned)
+    with pytest.raises(ValueError, match="missing"):
+        stable_learners.verified_checkpoint(tmp_path / "absent.safetensors", pinned)

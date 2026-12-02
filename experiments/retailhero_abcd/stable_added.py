@@ -282,7 +282,11 @@ def test_stage(runs, stable_run, kanite_run, seeds):
         shown = [*HOSTS, sb.REFERENCE[0]] if name == "reach.csv" else list(HOSTS)
         table = tables[name]
         rows = table.host.isin(shown) & (table.host.ne(sb.REFERENCE[0]) | table.configuration.eq("Original"))
+        if name == "seeds.csv":  # A stored score is one ranking repeated in every seed slot, so it has no seed rows.
+            rows &= table.configuration.isin(REPORTED)
         tables[name] = table[rows]
+    if tables["seeds.csv"].groupby(["host", "configuration", "measure"]).value.nunique().le(1).any():
+        raise ValueError("A policy with one ranking is in the seed table")
     tables = {name: named(table.reset_index(drop=True)) for name, table in tables.items()}
 
     # The same customers again with the out-of-fold stage's seed draws, for pooling with the folds.
@@ -363,11 +367,14 @@ def classical_table(blocks, keys):
 
 
 def alone_table(blocks, keys):
-    """The two stored scores, used directly as rankings, against CausalPFN Original."""
+    """The two stored scores, used directly as rankings, against CausalPFN Original.
+
+    Each is one ranking compared with one baseline fit, so the table has no count of seeds ahead.
+    """
     rows = []
     for policy in ALONE:
         rows += contrast_rows(blocks, keys, policy, sb.REFERENCE)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows).drop(columns="seeds_better")
 
 
 def detectable_table(blocks, measured, keys):

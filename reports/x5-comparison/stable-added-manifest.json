@@ -67,12 +67,12 @@
     "test_scores.csv": "c6a0700fa5e589c6d08f74be787abf0eb91a51bbb17ee0a5223aaead8e35344e",
     "reach.csv": "01fbfe4666d8cd98c39d60e52d3614fac25f6513eab0c534e4d47dc23701963c",
     "share_ahead.csv": "e41d567e86cb43ac2dbe98fc0a03ca71bd977bde6a4f56cce056860dcacd0edd",
-    "seeds.csv": "30d7f69c47292443e05b3e27c947aab9529d4895d238b80a02adacad356766a5",
+    "seeds.csv": "88f0a6334225f35b9030526c4030c5dff52db153de84f15888118197774b5647",
     "swaps.csv": "5bebd67a8836d2991126111e195ffb3d072e5cf557085ffbec9aeec1a05b1229",
     "fits.csv": "1be15ae1e8cc7168b554c26539823154096c3f0e5f0abffddb23627954dbead4",
     "pooled.csv": "6285d7b768585de08a2568be7eca1ffd6cb8f64b7d25e7c532e6116b3fabdf1a",
     "versus_classical.csv": "a1b09ab2d221b284f6f09de1394250329aeb3620556e7d6c0f0f58defda8431f",
-    "score_alone.csv": "bd382e0eb2c40311112ed6a08573c219c35b3148cfa9f15902c1f5ee452be727",
+    "score_alone.csv": "de7a55d0f84792bd25b43f2a5c31b397a8d490cfcffbd35bc82f388eb2d87b2f",
     "detectable_gain.csv": "697759e06ca965f05321bde70bca478752e765db367cabdb55d3bd03babee1cc"
   },
   "reported": [
@@ -89,12 +89,12 @@
     "stable-added-test-scores.csv": "c6a0700fa5e589c6d08f74be787abf0eb91a51bbb17ee0a5223aaead8e35344e",
     "stable-added-test-reach-versus-causalpfn.csv": "01fbfe4666d8cd98c39d60e52d3614fac25f6513eab0c534e4d47dc23701963c",
     "stable-added-test-share-ahead.csv": "e41d567e86cb43ac2dbe98fc0a03ca71bd977bde6a4f56cce056860dcacd0edd",
-    "stable-added-test-seed-versus-causalpfn.csv": "30d7f69c47292443e05b3e27c947aab9529d4895d238b80a02adacad356766a5",
+    "stable-added-test-seed-versus-causalpfn.csv": "88f0a6334225f35b9030526c4030c5dff52db153de84f15888118197774b5647",
     "stable-added-test-swaps-versus-causalpfn.csv": "5bebd67a8836d2991126111e195ffb3d072e5cf557085ffbec9aeec1a05b1229",
     "stable-added-pooled-versus-causalpfn.csv": "6285d7b768585de08a2568be7eca1ffd6cb8f64b7d25e7c532e6116b3fabdf1a",
     "stable-added-fits.csv": "1be15ae1e8cc7168b554c26539823154096c3f0e5f0abffddb23627954dbead4",
     "stable-versus-classical.csv": "a1b09ab2d221b284f6f09de1394250329aeb3620556e7d6c0f0f58defda8431f",
-    "stable-score-alone.csv": "bd382e0eb2c40311112ed6a08573c219c35b3148cfa9f15902c1f5ee452be727",
+    "stable-score-alone.csv": "de7a55d0f84792bd25b43f2a5c31b397a8d490cfcffbd35bc82f388eb2d87b2f",
     "stable-detectable-gain.csv": "697759e06ca965f05321bde70bca478752e765db367cabdb55d3bd03babee1cc"
   }
 }

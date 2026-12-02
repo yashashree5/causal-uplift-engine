@@ -92,15 +92,29 @@ def stage_inputs(inputs, confirm_inputs, fold, config):
     return fit, bank["test"], data["test"]["id"], paths, stage
 
 
+def verified_checkpoint(path, expected):
+    """The checkpoint file's hash, after stopping unless the file is there and is the pinned one."""
+    import run as x5
+
+    measured = x5.sha(path) if Path(path).is_file() else None
+    if measured != expected:
+        raise ValueError(f"The TabPFN checkpoint is missing or is not the pinned one: {path}")
+    return measured
+
+
 def tabpfn_scores(fit, query, query_ids, seed, context, work):
     import numpy as np
     import tabular
     from tabpfn import TabPFNClassifier
 
+    # ``tabular.dr_fit`` loads the checkpoint without hashing it; only ``tabular.run`` checks the file. A fit's
+    # identity names the pinned hash, so the file is hashed before every fit and the measured hash is recorded.
+    checkpoint = verified_checkpoint(tabular.MODEL, tabular.DIGEST)
     tabular.CONTEXT = context
     score, record = tabular.dr_fit(TabPFNClassifier, fit, np.arange(len(fit["t"])), query, query_ids, work, seed)
     inner = record.pop("inner")
-    record.update(context_rows=[log["fit_rows"] for log in inner],
+    record.update(checkpoint_file_sha256=checkpoint,
+                  context_rows=[log["fit_rows"] for log in inner],
                   tabpfn_fit_seconds=sum(log["fit_seconds"] for log in inner),
                   tabpfn_predict_seconds=sum(log["predict_seconds"] for log in inner),
                   gpu_reserved_bytes=max(log["reserved_bytes"] for log in inner))

@@ -505,6 +505,9 @@ def test_added_models_use_the_study_baseline_and_combine_like_the_other_models()
     seeds = pd.read_csv(DATA / "stable-added-test-seed-versus-causalpfn.csv")
     assert set(seeds.host) == {host for host, fitted in ADDED.items() if fitted == 10}
     assert seeds.groupby(keys).seed.nunique().eq(10).all()
+    # Every row is a fit of its own. The stored 2,048-customer estimate is one ranking, so it has no seed rows.
+    assert set(seeds.configuration) == set(REPORTED)
+    assert seeds.groupby(keys).value.nunique().eq(10).all()
     ahead = seeds[seeds.gain > 0].groupby(keys).size()
     seeded = against[against.index.get_level_values("host").isin(set(seeds.host))]
     assert ahead.reindex(seeded.index, fill_value=0).eq(seeded.seeds_better).all()
@@ -567,6 +570,7 @@ def test_each_model_against_the_classical_learners_mirrors_the_pooled_comparison
 def test_stored_scores_used_alone_agree_with_the_published_qwen_ranking():
     alone = pd.read_csv(DATA / "stable-score-alone.csv")
     assert set(alone.configuration) == {"Feature B alone", "Score C alone"} and len(alone) == 2 * 3 * 3
+    assert "seeds_better" not in alone.columns  # One ranking against one baseline fit has no seeds to count.
     published = pd.read_csv(DATA / "stable-test-llm-alone-scores.csv")
     published = published[published.configuration.eq("Score C alone")].set_index("measure")
     ours = alone[alone.configuration.eq("Score C alone") & alone.stage.eq("test")].set_index("measure")
