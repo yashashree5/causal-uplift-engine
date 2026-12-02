@@ -106,6 +106,7 @@ STABLE_FIGURES = {
     "baseline-overview": "stable-test-overview.png",
     "baseline-reach": "stable-test-reach.png",
     "pooled-policies": "stable-pooled-policies.png",
+    "classical": "stable-versus-classical.png",
 }
 
 

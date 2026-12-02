@@ -7,15 +7,11 @@
   "reported": [
     "Original",
     "A",
-    "B",
     "C",
-    "AB",
-    "AC",
-    "BC",
-    "ABC"
+    "AC"
   ],
-  "reported_fits": 480,
-  "reported_fits_with_another_epoch": 3,
+  "reported_fits": 240,
+  "reported_fits_with_another_epoch": 2,
   "design_sha256": "2dea27a775f2dc5f812ed0603ceee7c46d26ca5e82314671042b619c68cfd559",
   "note": "Sensitivity check. The preregistered run keeps its locked CHAUN predictions.",
   "files": {
@@ -33,7 +29,7 @@
     "comparison.csv": "f2b1e82494ab2eadf945d0fbfb4040a12da9158bba903bcb2e35645b09765ad8"
   },
   "published": {
-    "stable-chaun-whole-tune-fits.csv": "d5f4992020d1d2f921f9d572e8eef4fe8492369432df5c0dd3222aca63c5c14e",
-    "stable-chaun-whole-tune-comparison.csv": "f2b1e82494ab2eadf945d0fbfb4040a12da9158bba903bcb2e35645b09765ad8"
+    "stable-chaun-whole-tune-fits.csv": "cbfdcb128846b58b57c76a2a519a5fab9b217c49b66549a77b8ce511229566ce",
+    "stable-chaun-whole-tune-comparison.csv": "8a21d49fb7169210cb2cd278aafadd09d701d2ff7c6d58b80d8c843ff60dd617"
   }
 }

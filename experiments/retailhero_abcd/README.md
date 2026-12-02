@@ -1,5 +1,39 @@
 # X5 RetailHero model experiments
 
+## Stable held-out study and the models added after it
+
+The latest study fits PTONet, CHAUN and CausalPFN in five folds of 131,835 customers, keeps each neural fit's epoch with the lowest loss on the tuning customers, and tests eight preregistered Qini claims on 40,008 separate customers. KANITE, TabPFN, X Learner and DA Learner were fitted afterwards in the same folds, on the same test customers and with the same ten seeds. Their results are descriptive. [Report](../../reports/README.md) · [Notebook index](../../notebooks/README.md)
+
+The reported configurations are Original, A (purchase history), C (the Qwen3 8B score) and AC. The TabPFN uplift estimate used to be a feature block, B. It is now a model: `stable_learners.py TabPFN` calls the same recipe (`tabular.dr_fit`) with ten seeds and every training customer in each purchase model's sample, about 35,000 out of fold and about 44,000 on test, where the feature used 2,048.
+
+Fit the three added models and score them. The study's own run folders are read, never written.
+
+```sh
+python experiments/retailhero_abcd/stable_learners.py TabPFN --context 1000000 --workers 3
+python experiments/retailhero_abcd/stable_learners.py XLearner
+python experiments/retailhero_abcd/stable_learners.py DALearner
+python experiments/retailhero_abcd/stable_added.py
+```
+
+- **TabPFN** runs on the GPU and needs the environment that holds the pinned TabPFN package and checkpoint. A context larger than the training set uses every training customer, and the reported fits ran that way with all ten seeds (`--context 1000000 --seeds 10 --stage all --workers 3`) on a rented NVIDIA A100 with 80 GB, in 1 h 28 min. On a 16 GB card the fold fits take about five minutes each and the test fits with purchase history, about 44,000 customers in a sample, run out of memory. `--seeds 1` fits the study's first seed only. A three-seed check on the first fold (`--pilot 3`, then `stable_tabpfn_seed_check.py`) preceded the ten-seed fits and shows how little the seed changes the ranking. `stable_added.py --tabpfn-test-run` reads test fits kept in a run folder of their own.
+- **X Learner and DA Learner** call the CausalPFN authors' EconML wrappers unchanged, with `hpo=False`. The wrappers set no seed, so each fit seeds Python and NumPy with the study seed and runs its forests on one core, which makes a repeated fit give identical predictions.
+- **Checkpoint check and fit identity.** `stable_learners.py` hashes the TabPFN checkpoint before every fit, stops unless it is the pinned file, and records the measured hash with the fit. The 720 reported fits predate that check. They were made with the runner as of commit `414eced`, whose file hash `c1e52f24…` each fit records under `identity.sources`. For the 240 TabPFN fits, the rented machine's setup script hashed the checkpoint against the pinned value before the fits started; that script is not in the repository. A fit's identity includes the runner's hash, so the current runner stops if it is pointed at those run folders. Give it a new `--out` folder to fit again.
+- **`stable_added.py`** first reproduces published out-of-fold and test results of the study from the same resamples, then scores the three models out of fold, on test and on all customers pooled. It also writes each model's Original against the two classical learners, the stored B and C scores used alone as rankings, and the gain each comparison could have detected with 80% power.
+- **`stable_causalpfn_seeds.py fit`, then `score`** fits the CausalPFN baseline with further seeds and compares each fit and their rank ensemble with the published single fit.
+
+Publish the tables for the reported configurations.
+
+```sh
+python experiments/retailhero_abcd/stable_reported.py
+python experiments/retailhero_abcd/stable_report.py
+python experiments/retailhero_abcd/stable_kanite_scores.py --publish-only
+python experiments/retailhero_abcd/stable_chaun_tune_loss_scores.py --republish
+python experiments/retailhero_abcd/stable_added.py --publish-only
+python experiments/retailhero_abcd/stable_causalpfn_seeds.py publish
+```
+
+`stable_reported.py` recalculates the out-of-fold selection bounds over the three reported additions, after it has reproduced the study's saved tables for all sixteen fitted configurations. The pooled tables are published with both bootstrap intervals and without p-values, because the pooling was decided after the test results were known.
+
 ## Corrected five-fold selection for PTONet and CHAUN
 
 The corrected experiment selects a policy separately for each model at 10% and 30% SMS reach. It reserves 8,192 of the 140,027 original training customers to fit one Qwen3 8B adapter for component C. The other 131,835 customers form five equally sized outer folds, stratified by treatment and purchase. Within each fold, 89,647 customers train the host model, 15,821 tune the checkpoint and 26,367 provide the held-out predictions. The checkpoint budget is fixed at 30% for PTONet and 10% for CHAUN. The same checkpoint supplies scores at both policy reaches.

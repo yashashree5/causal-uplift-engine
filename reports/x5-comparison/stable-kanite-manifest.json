@@ -24,24 +24,20 @@
   "reported": [
     "Original",
     "A",
-    "B",
     "C",
-    "AB",
-    "AC",
-    "BC",
-    "ABC"
+    "AC"
   ],
   "published": {
-    "stable-kanite-oof-scores.csv": "00a9b274e27b0b28c819ccfb8f5062972e0f37d2727bcb276977137ffd8f7d95",
-    "stable-kanite-oof-versus-causalpfn.csv": "de0b8d3beac4df6f86efcd12a4ab4838b55ef55f09755daf94a369c1ff049902",
-    "stable-kanite-oof-seed-scores.csv": "3cdbf5560c160b5d6e4efc0b74dd2020bd10fc215c7b9b49656ab7cd4e856a1a",
-    "stable-kanite-oof-fold-versus-causalpfn.csv": "5d20a7faa56fba7bc17a2c56993759de7342e2d375d1ae04ad9d0e01593e13e6",
-    "stable-kanite-test-scores.csv": "2fa1d74a6e69ff00eb7a2ba912eccc9a68060fc86fe36fc09d995f3b34c9ab3c",
-    "stable-kanite-test-reach-versus-causalpfn.csv": "fdce9ac88005610c6558ea41842e67a03f36cc7483d9ef1ba8190162c72415e0",
-    "stable-kanite-test-share-ahead.csv": "6bc13a86c07486703cf96182bf27cdda2514efd2745b62ee8ddeb6e7470d0b16",
-    "stable-kanite-test-seed-versus-causalpfn.csv": "078920b3a571f838eda9f889b41b8901690e99eafdd3d788994376b73da2677c",
-    "stable-kanite-test-swaps-versus-causalpfn.csv": "554255c3a85ff9bd85848c5ede914b8ee09df390491551d13a70073654d78e90",
-    "stable-kanite-pooled-versus-causalpfn.csv": "ad5723d3aa2f064c6088e659de5e2bab1ef8dd1ff4d62cb3326a5047b8bdcb7d",
-    "stable-kanite-fits.csv": "51ec0b43fa5907442e961612443fbba4f0ca39b206ceb0856edecafc98f89585"
+    "stable-kanite-oof-scores.csv": "adb991812b821685bf0f49dc30caeb6038d9b4e2d55df4118e9cb3c1b3944bd5",
+    "stable-kanite-oof-versus-causalpfn.csv": "15dfb65b03a1f03deff42adf03af42fdbb91eec382c5f5f3420eac04f7cbdd35",
+    "stable-kanite-oof-seed-scores.csv": "9f90e58c46420761fb1985c735e25de442f47ecc6783948996a262ea1681713e",
+    "stable-kanite-oof-fold-versus-causalpfn.csv": "0cca8831845d3eb0952da9142cc55901ef7a6e399bd359bf732ab458e3effd93",
+    "stable-kanite-test-scores.csv": "fbcf01b76875ccba3ec7860f6cb7597959416473eb2286b2b69edc8f759578c6",
+    "stable-kanite-test-reach-versus-causalpfn.csv": "dbf9c17b21ec51748d84ea71bd20c8ee83de97d7f12f16c6b787c0106a979fd8",
+    "stable-kanite-test-share-ahead.csv": "0e371dfd98c1f2937aaab18e64244c6dadc741daf1a1ea701de9a8ff872b2c8a",
+    "stable-kanite-test-seed-versus-causalpfn.csv": "37147454839cd1d74c1be9f0b68426b47eec704ad9547ae7a13024398f2d9b75",
+    "stable-kanite-test-swaps-versus-causalpfn.csv": "74d9e2236efe8bda9c9302bc124c368ea95df1ba524125ed7cbc04c2c0f9124c",
+    "stable-kanite-pooled-versus-causalpfn.csv": "86333969049a05dc8e53d63497e53dd8b029e787ffb79b1102775ddeb853b92d",
+    "stable-kanite-fits.csv": "f531d913d9e74c71498901cc6befc323adb6b9b4f336b6e2ee96c1202be91acd"
   }
 }
