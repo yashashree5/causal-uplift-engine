@@ -1,0 +1,100 @@
+{
+  "reps": 5000,
+  "out_of_fold_customers": 131835,
+  "test_customers": 40008,
+  "reproduced_out_of_fold": 24,
+  "reproduced_test": 39,
+  "seeds": {
+    "TabPFN": [
+      82718,
+      20261123,
+      20261124,
+      20261125,
+      20261126,
+      20261127,
+      20261128,
+      20261129,
+      20261130,
+      20261201
+    ],
+    "X Learner": [
+      82718,
+      20261123,
+      20261124,
+      20261125,
+      20261126,
+      20261127,
+      20261128,
+      20261129,
+      20261130,
+      20261201
+    ],
+    "DA Learner": [
+      82718,
+      20261123,
+      20261124,
+      20261125,
+      20261126,
+      20261127,
+      20261128,
+      20261129,
+      20261130,
+      20261201
+    ]
+  },
+  "designs": {
+    "TabPFN": "65d4a5a3a3489f8546d431ef97cf13a57ce3c848a725526e22e9a48caaed7f1c",
+    "X Learner": "f8d8e2113f4867c2a46ce336b56fffd0bba849cbfb0a11d6a71599c3ad9712e0",
+    "DA Learner": "7f590dadd6f7eb86c5589cf7d05f62083d73417a8bf1eafc605994dceb02f014"
+  },
+  "test_designs": {
+    "TabPFN": "65d4a5a3a3489f8546d431ef97cf13a57ce3c848a725526e22e9a48caaed7f1c",
+    "X Learner": "f8d8e2113f4867c2a46ce336b56fffd0bba849cbfb0a11d6a71599c3ad9712e0",
+    "DA Learner": "7f590dadd6f7eb86c5589cf7d05f62083d73417a8bf1eafc605994dceb02f014"
+  },
+  "tabpfn_context": {
+    "out_of_fold": 1000000,
+    "test": 1000000
+  },
+  "stable_oof_scores_sha256": "f068de8a44c844c768ecf510f5ffaab8042d219c7c7b6541b40793e36ae6c67e",
+  "stable_test_scores_sha256": "f9aaf426612325bcdeaa0564d8500e4433a877d0c2a82ef8e4417f18e0154e52",
+  "note": "The three models joined after the test results were known. Not preregistered or adjusted.",
+  "files": {
+    "oof_scores.csv": "86859de3c30029197fc8f914345db21bd56ec878065cec423fde2d7b6c029a0d",
+    "oof_versus_causalpfn.csv": "6ee7d2eb9def7d5e3850beb5bccce5f5c213ff2b7d24c5151fe2bb33c4afb31a",
+    "oof_seed_scores.csv": "fe480b8f6cefe488fe2ebc6432e6f68d9f0dca5114096d6c13631aa83240d166",
+    "oof_fold_versus_causalpfn.csv": "6633cdf161ea657d056e90357765b33ce6a8290000b7c5eefb43f9c84216343a",
+    "test_scores.csv": "c6a0700fa5e589c6d08f74be787abf0eb91a51bbb17ee0a5223aaead8e35344e",
+    "reach.csv": "01fbfe4666d8cd98c39d60e52d3614fac25f6513eab0c534e4d47dc23701963c",
+    "share_ahead.csv": "e41d567e86cb43ac2dbe98fc0a03ca71bd977bde6a4f56cce056860dcacd0edd",
+    "seeds.csv": "30d7f69c47292443e05b3e27c947aab9529d4895d238b80a02adacad356766a5",
+    "swaps.csv": "5bebd67a8836d2991126111e195ffb3d072e5cf557085ffbec9aeec1a05b1229",
+    "fits.csv": "1be15ae1e8cc7168b554c26539823154096c3f0e5f0abffddb23627954dbead4",
+    "pooled.csv": "6285d7b768585de08a2568be7eca1ffd6cb8f64b7d25e7c532e6116b3fabdf1a",
+    "versus_classical.csv": "a1b09ab2d221b284f6f09de1394250329aeb3620556e7d6c0f0f58defda8431f",
+    "score_alone.csv": "bd382e0eb2c40311112ed6a08573c219c35b3148cfa9f15902c1f5ee452be727",
+    "detectable_gain.csv": "697759e06ca965f05321bde70bca478752e765db367cabdb55d3bd03babee1cc"
+  },
+  "reported": [
+    "Original",
+    "A",
+    "C",
+    "AC"
+  ],
+  "published": {
+    "stable-added-oof-scores.csv": "86859de3c30029197fc8f914345db21bd56ec878065cec423fde2d7b6c029a0d",
+    "stable-added-oof-versus-causalpfn.csv": "6ee7d2eb9def7d5e3850beb5bccce5f5c213ff2b7d24c5151fe2bb33c4afb31a",
+    "stable-added-oof-seed-scores.csv": "fe480b8f6cefe488fe2ebc6432e6f68d9f0dca5114096d6c13631aa83240d166",
+    "stable-added-oof-fold-versus-causalpfn.csv": "6633cdf161ea657d056e90357765b33ce6a8290000b7c5eefb43f9c84216343a",
+    "stable-added-test-scores.csv": "c6a0700fa5e589c6d08f74be787abf0eb91a51bbb17ee0a5223aaead8e35344e",
+    "stable-added-test-reach-versus-causalpfn.csv": "01fbfe4666d8cd98c39d60e52d3614fac25f6513eab0c534e4d47dc23701963c",
+    "stable-added-test-share-ahead.csv": "e41d567e86cb43ac2dbe98fc0a03ca71bd977bde6a4f56cce056860dcacd0edd",
+    "stable-added-test-seed-versus-causalpfn.csv": "30d7f69c47292443e05b3e27c947aab9529d4895d238b80a02adacad356766a5",
+    "stable-added-test-swaps-versus-causalpfn.csv": "5bebd67a8836d2991126111e195ffb3d072e5cf557085ffbec9aeec1a05b1229",
+    "stable-added-pooled-versus-causalpfn.csv": "6285d7b768585de08a2568be7eca1ffd6cb8f64b7d25e7c532e6116b3fabdf1a",
+    "stable-added-fits.csv": "1be15ae1e8cc7168b554c26539823154096c3f0e5f0abffddb23627954dbead4",
+    "stable-versus-classical.csv": "a1b09ab2d221b284f6f09de1394250329aeb3620556e7d6c0f0f58defda8431f",
+    "stable-score-alone.csv": "bd382e0eb2c40311112ed6a08573c219c35b3148cfa9f15902c1f5ee452be727",
+    "stable-detectable-gain.csv": "697759e06ca965f05321bde70bca478752e765db367cabdb55d3bd03babee1cc"
+  }
+}

@@ -12,6 +12,9 @@ so each value is directly comparable with the published one, and writes:
 The preregistered run is not changed. Its CHAUN predictions were locked before any test outcome was read.
 
     python experiments/retailhero_abcd/stable_chaun_tune_loss_scores.py
+
+``--republish`` limits the two published tables to the configurations reported now without scoring again. Every
+row compares one configuration with CausalPFN Original, so leaving rows out changes no kept value.
 """
 
 import argparse
@@ -24,7 +27,7 @@ import stable_chaun_tune_loss as refit
 import stable_kanite_scores as scoring
 import stable_scores as ss
 from numba import set_num_threads
-from stable_reported import REPORTED, keep
+from stable_reported import REPORTED, copy_reported, keep
 
 REPORT = scoring.REPORT
 PUBLISHED = {"fits.csv": "stable-chaun-whole-tune-fits.csv", "comparison.csv": "stable-chaun-whole-tune-comparison.csv"}
@@ -65,6 +68,20 @@ def comparison(report, tables):
         "configuration", key=lambda s: s.map(order), kind="stable").reset_index(drop=True)
 
 
+def republish(report):
+    """Limit the published tables to the reported configurations, keeping the text of every kept value."""
+    path = report / "stable-chaun-whole-tune-manifest.json"
+    record = json.loads(path.read_bytes())
+    for published in PUBLISHED.values():
+        copy_reported(report / published, report / published)
+    fits = pd.read_csv(report / PUBLISHED["fits.csv"])
+    record.update(reported=list(REPORTED), reported_fits=len(fits),
+                  reported_fits_with_another_epoch=int(fits.epoch_changed.sum()),
+                  published={published: sb.sha(report / published) for published in PUBLISHED.values()})
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"Republished {len(fits)} fits of {len(REPORTED)} configurations", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=refit.OUT)
@@ -72,7 +89,11 @@ def main():
     parser.add_argument("--inputs", type=Path, default=ss.INPUTS)
     parser.add_argument("--report", type=Path, default=REPORT)
     parser.add_argument("--threads", type=int, default=8)
+    parser.add_argument("--republish", action="store_true", help="Only limit the published tables")
     args = parser.parse_args()
+    if args.republish:
+        republish(args.report.resolve())
+        return
     set_num_threads(args.threads)
     run, stable_run, inputs, report = (p.resolve() for p in (args.run, args.stable_run, args.inputs, args.report))
     # Score CHAUN's refit with KANITE's scoring code. The published PTONet contrast is replayed as a check;

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from stable_reported import REPORTED, copy_reported, keep, reported_table
+from stable_reported import FOLDER, POOLED_TESTS, REPORTED, copy_reported, keep, reported_table
 
 ROOT = Path(__file__).resolve().parents[2]
 RUN = ROOT / "outputs/retailhero_stable_oof"
@@ -192,7 +192,7 @@ def publish(run, dest):
         table = reported_table(name, run)
         sources.append(table)
         shutil.copyfile(table, dest / published)
-    sources.append(run / "reported/complete.json")
+    sources.append(run / FOLDER / "complete.json")
     for name in ("seed_scores", "mean_of_seeds"):
         both = pd.concat([pd.read_csv(scoring / f"{name}.csv").assign(rule=RULES["stable"]),
                           pd.read_csv(previous / f"{name}.csv").assign(rule=RULES["previous"])])
@@ -206,7 +206,7 @@ def publish(run, dest):
                                            lineterminator="\n")
     for name, published in BASELINE_VIEWS.items():
         copy_reported(views / name, dest / published)
-    copy_reported(pooled, dest / "stable-pooled-versus-causalpfn.csv")
+    copy_reported(pooled, dest / "stable-pooled-versus-causalpfn.csv", drop=POOLED_TESTS)
     claims = pd.read_csv(results / "claims.csv")
     if len(keep(claims)) != len(claims):
         raise ValueError("A preregistered claim uses a configuration that is not reported")

@@ -31,7 +31,7 @@ import stable_baseline as sb
 import stable_scores as ss
 from chaun_config import CORE
 from numba import set_num_threads
-from stable_reported import REPORTED, copy_reported, reported_table
+from stable_reported import POOLED_TESTS, REPORTED, copy_reported, reported_table
 
 HOST = "KANITE"
 ROOT = Path(__file__).resolve().parents[2]
@@ -234,7 +234,7 @@ def publish(run, stable_run, report):
         if name in RECALCULATED:
             shutil.copyfile(reported_table(RECALCULATED[name], stable_run, run), report / published)
         else:
-            copy_reported(dest / name, report / published)
+            copy_reported(dest / name, report / published, drop=POOLED_TESTS if name == "pooled.csv" else ())
     manifest = dict(record, reported=list(REPORTED),
                     published={published: sb.sha(report / published) for published in PUBLISHED.values()})
     (report / "stable-kanite-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",

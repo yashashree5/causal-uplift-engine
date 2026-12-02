@@ -24,29 +24,42 @@ HOSTS = ("PTONet", "CHAUN", "CausalPFN")
 # KANITE was fitted and scored with the study's code after the study's test results were known. It is not part of
 # the preregistered comparison, so the study's own tables keep the three hosts above.
 KANITE = "KANITE"
-ALL_HOSTS = ("PTONet", "CHAUN", KANITE, "CausalPFN")
+# TabPFN, X Learner and DA Learner were added after a review of the study, in the same design.
+ADDED = ("TabPFN", "X Learner", "DA Learner")
+CLASSICAL = ("X Learner", "DA Learner")
+ALL_HOSTS = ("PTONet", "CHAUN", KANITE, "CausalPFN", *ADDED)
+EXTRA_TABLES = (("stable-kanite-", (KANITE,)), ("stable-added-", ADDED))
 SINGLE_FIT = ("CausalPFN", "Qwen3 8B")  # Fitted once, so there is no seed-by-seed comparison.
+TEN_SEEDS = tuple(host for host in ALL_HOSTS if host not in SINGLE_FIT)
+STYLES = {**STYLES, "TabPFN": ("#0e7f86", "v", (7, 7)), "X Learner": ("#b23a5c", "X", (7, 7)),
+          "DA Learner": ("#4a4f57", "h", (7, 7))}
 MEASURES = {"qini": "Qini", "yield_10": "10% yield", "yield_30": "30% yield"}
 INTERVAL = {"qini": "joint", "yield_10": "customer", "yield_30": "customer"}
 QINI_UNIT = "Incremental buyers per 1,000 customers above random targeting"
 
 
 def read_table(tables, name):
-    """One published table of the stable study with KANITE's rows appended.
+    """One published table of the stable study with the rows of the models fitted after it appended.
 
-    KANITE's tables are published beside the study's as ``stable-kanite-...`` with the same columns.
+    Their tables are published beside the study's as ``stable-kanite-...`` and ``stable-added-...`` with the same
+    columns.
     """
     frame = pd.read_csv(Path(tables) / name)
-    extra = Path(tables) / name.replace("stable-", "stable-kanite-", 1)
-    if not extra.is_file():
-        raise FileNotFoundError(f"No KANITE table for {name}")
-    more = pd.read_csv(extra)
-    more = more[more.host.eq(KANITE)]
-    if "rule" in frame.columns and "rule" not in more.columns:
-        more = more.assign(rule="Lowest tune loss")
-    if set(more.columns) != set(frame.columns):
-        raise ValueError(f"KANITE's {name} has other columns: {sorted(set(more.columns) ^ set(frame.columns))}")
-    return pd.concat([frame, more[frame.columns]], ignore_index=True)
+    parts = [frame]
+    for prefix, hosts in EXTRA_TABLES:
+        extra = Path(tables) / name.replace("stable-", prefix, 1)
+        if not extra.is_file():
+            raise FileNotFoundError(f"No {extra.name} beside {name}")
+        more = pd.read_csv(extra)
+        more = more[more.host.isin(hosts)]
+        if "configuration" in more.columns:  # A stored score used alone as a ranking is not one of a model's policies.
+            more = more[more.configuration.isin(CORE)]
+        if "rule" in frame.columns and "rule" not in more.columns:
+            more = more.assign(rule="Lowest tune loss")
+        if set(more.columns) != set(frame.columns):
+            raise ValueError(f"{extra.name} has other columns: {sorted(set(more.columns) ^ set(frame.columns))}")
+        parts.append(more[frame.columns])
+    return pd.concat(parts, ignore_index=True)
 
 
 def _label(row):
@@ -70,7 +83,7 @@ def oof_selection(scores):
         })
     table = pd.DataFrame(rows)
     table["Measure"] = pd.Categorical(table.Measure, list(MEASURES.values()), ordered=True)
-    table["Model"] = pd.Categorical(table.Model, HOSTS, ordered=True)
+    table["Model"] = pd.Categorical(table.Model, [h for h in ALL_HOSTS if table.Model.eq(h).any()], ordered=True)
     return table.sort_values(["Measure", "Model"]).set_index(["Measure", "Model"])
 
 
@@ -118,9 +131,10 @@ def claims_figure(claims, family="primary"):
     return fig
 
 
-def transfer_table(scores, test_scores, measure="qini"):
+def transfer_table(scores, test_scores, measure="qini", hosts=HOSTS):
     """Pair every addition's out-of-fold gain over its host's Original with its gain on the test customers."""
-    oof = scores[scores.bootstrap.eq("joint") & scores.measure.eq(measure) & scores.configuration.ne("Original")]
+    oof = scores[scores.bootstrap.eq("joint") & scores.measure.eq(measure) & scores.configuration.ne("Original")
+                 & scores.host.isin(hosts)]
     test = test_scores[test_scores.measure.eq(measure) & test_scores.reference_host.eq(test_scores.host)
                        & test_scores.reference.eq("Original") & test_scores.configuration.ne("Original")]
     kind = INTERVAL[measure]
@@ -128,18 +142,29 @@ def transfer_table(scores, test_scores, measure="qini"):
         columns={"gain": "test_gain", f"{kind}_low": "test_low", f"{kind}_high": "test_high"})
     paired = oof[["host", "configuration", "gain", "simultaneous_lower"]].rename(columns={"gain": "oof_gain"})
     paired = paired.merge(test, on=["host", "configuration"], validate="one_to_one")
-    if len(paired) != len(HOSTS) * (len(CORE) - 1):
-        raise ValueError(f"Expected {len(CORE) - 1} additions for each of the three hosts")
+    if len(paired) != len(hosts) * (len(CORE) - 1):
+        raise ValueError(f"Expected {len(CORE) - 1} additions for each of the {len(hosts)} models")
     return paired
 
 
-def transfer_figure(scores, test_scores, measure="qini"):
+def _panels(count, columns=4, width=11.4, height=4.2, **kwargs):
+    """A grid of panels with at most ``columns`` in a row; the panels beyond ``count`` are hidden."""
+    columns = min(columns, count)
+    rows = (count + columns - 1) // columns
+    fig, grid = plt.subplots(rows, columns, figsize=(width, height * rows), layout="constrained", squeeze=False,
+                             **kwargs)
+    for ax in grid.flat[count:]:
+        ax.set_visible(False)
+    return fig, list(grid.flat[:count])
+
+
+def transfer_figure(scores, test_scores, measure="qini", hosts=HOSTS):
     """Does an addition's out-of-fold gain predict its test gain? One panel per host."""
-    paired = transfer_table(scores, test_scores, measure)
+    paired = transfer_table(scores, test_scores, measure, hosts)
     lo = np.floor(min(paired.oof_gain.min(), paired.test_gain.min())) - 0.5
     hi = np.ceil(max(paired.oof_gain.max(), paired.test_gain.max())) + 0.5
-    fig, axes = plt.subplots(1, len(HOSTS), figsize=(11.4, 4.2), sharex=True, sharey=True, layout="constrained")
-    for ax, host in zip(axes, HOSTS, strict=True):
+    fig, axes = _panels(len(hosts), height=4.2 if len(hosts) <= 4 else 3.4, sharex=True, sharey=True)
+    for ax, host in zip(axes, hosts, strict=True):
         rows = paired[paired.host.eq(host)]
         color, marker, _ = STYLES[host]
         ax.axhline(0, color="#8a97a3", linewidth=0.8)
@@ -148,17 +173,14 @@ def transfer_figure(scores, test_scores, measure="qini"):
         ax.scatter(rows.oof_gain, rows.test_gain, color=color, marker=marker, s=34, zorder=3,
                    edgecolors="white", linewidths=0.5)
         for row in rows.itertuples():
-            if row.configuration in ("C", "AC") or abs(row.test_gain) == rows.test_gain.abs().max():
-                ax.annotate(row.configuration, (row.oof_gain, row.test_gain), xytext=(4, 3),
-                            textcoords="offset points", fontsize=8, color="#273746")
-        rho = rows[["oof_gain", "test_gain"]].corr(method="spearman").iloc[0, 1]
-        ax.set_title(f"{host} · rank correlation {rho:+.2f}", loc="left", color=color, weight="bold",
-                     fontsize=10)
+            ax.annotate(row.configuration, (row.oof_gain, row.test_gain), xytext=(4, 3),
+                        textcoords="offset points", fontsize=8, color="#273746")
+        ax.set_title(host, loc="left", color=color, weight="bold", fontsize=10)
         ax.set(xlim=(lo, hi), ylim=(lo, hi), aspect="equal")
         ax.grid(alpha=0.15)
         ax.set_axisbelow(True)
         ax.spines[["top", "right"]].set_visible(False)
-    axes[0].set_ylabel("Test gain over Original", fontsize=9)
+    fig.supylabel("Test gain over Original", fontsize=9)
     fig.supxlabel("Out-of-fold gain over Original · the dashed line marks equal gains", fontsize=9)
     fig.suptitle(f"{MEASURES[measure]} gain of each of the {len(CORE) - 1} additions, out of fold and on test",
                  fontsize=11)
@@ -244,13 +266,12 @@ def baseline_table(test_scores, host):
             "Value": rows.value, "Gain": rows.gain,
             "95% interval": [f"{lo:+.2f} to {hi:+.2f}"
                              for lo, hi in zip(rows[f"{kind}_low"], rows[f"{kind}_high"], strict=True)],
-            "p": rows[f"{kind}_p"],
         })
     table = pd.concat(parts, axis=1)
     seeds = _against_baseline(test_scores, host, "qini").seeds_better
-    table[("Qini", "Seeds ahead")] = "one fit" if host == BASELINE[0] else seeds.astype(str) + "/10"
+    table[("Qini", "Seeds ahead")] = "one fit" if host in SINGLE_FIT else seeds.astype(str) + "/10"
     columns = [(name, column) for name in MEASURES.values()
-               for column in ("Value", "Gain", "95% interval", "p", "Seeds ahead") if (name, column) in table]
+               for column in ("Value", "Gain", "95% interval", "Seeds ahead") if (name, column) in table]
     return table[columns].rename_axis(f"{host} configuration")
 
 
@@ -325,8 +346,7 @@ def baseline_transfer_figure(transfer, host):
         for configuration, row in rows.iterrows():
             ax.annotate(configuration, (row["Out-of-fold gain"], row["Test gain"]), xytext=(4, 3),
                         textcoords="offset points", fontsize=7, color="#273746")
-        rho = rows[["Out-of-fold gain", "Test gain"]].corr(method="spearman").iloc[0, 1]
-        ax.set_title(f"{name} · rank correlation {rho:+.2f}", loc="left", fontsize=10)
+        ax.set_title(name, loc="left", fontsize=10)
         ax.set(xlim=(lo, hi), ylim=(lo, hi), aspect="equal")
         ax.grid(alpha=0.15)
         ax.set_axisbelow(True)
@@ -421,7 +441,7 @@ def checkpoint_figure(diagnostics, previous, hosts):
 
 SEED_HOSTS = ("PTONet", "CHAUN")
 STABLE_RULE = "Lowest tune loss"
-FEATURES = {"A": "A · purchase history", "B": "B · TabPFN uplift estimate", "C": "C · Qwen3 8B score"}
+FEATURES = {"A": "A · purchase history", "C": "C · Qwen3 8B score"}
 ALL_BLOCKS = "".join(FEATURES)
 
 
@@ -430,7 +450,7 @@ def baseline_overview_figure(test_scores, claims, measure="qini", hosts=HOSTS):
     kind = INTERVAL[measure]
     registered = claims[claims.measure.eq(measure) & claims.reference_host.eq(BASELINE[0])
                         & claims.reference.eq(BASELINE[1])]
-    fig, axes = plt.subplots(1, len(hosts), figsize=(11.4, 5.4), sharex=True, sharey=True, layout="constrained")
+    fig, axes = _panels(len(hosts), height=0.34 * len(CORE) + 1.3, sharex=True, sharey=True)
     for ax, host in zip(axes, hosts, strict=True):
         color, marker, _ = STYLES[host]
         rows = _against_baseline(test_scores, host, measure)
@@ -447,13 +467,15 @@ def baseline_overview_figure(test_scores, claims, measure="qini", hosts=HOSTS):
         ax.set_axisbelow(True)
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.tick_params(axis="y", length=0)
+        ax.tick_params(labelbottom=True, labelleft=True)
     unit = "buyers per 1,000 customers" if measure == "qini" else "buyers per 1,000 SMS"
-    axes[1].set_xlabel(f"Test gain in {MEASURES[measure]} over CausalPFN Original · {unit} · {kind} bootstrap 95%",
-                       fontsize=9)
     handles = [Line2D([], [], linestyle="none", marker="o", color="#4e6273", label="Preregistered contrast"),
                Line2D([], [], linestyle="none", marker="o", markerfacecolor="white", color="#4e6273",
                       label="Descriptive only")]
-    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=9)
+    # The axis description is the legend's title: a figure-level x label and an outside legend overlap once the
+    # panels wrap onto a second row.
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=9, title_fontsize=9,
+               title=f"Test gain in {MEASURES[measure]} over CausalPFN Original · {unit} · {kind} bootstrap 95%")
     fig.suptitle("Every configuration against CausalPFN Original on 40,008 test customers", fontsize=11)
     return fig
 
@@ -566,7 +588,7 @@ def seed_gain_figure(seed_scores, measure, hosts=SEED_HOSTS):
 def component_effects(scores, test_scores, hosts=HOSTS):
     """Mean change from adding one feature block, over the pairs of configurations that differ only by it.
 
-    With three blocks there are four such pairs for each block.
+    With two blocks there are two such pairs for each block: with and without the other block.
     """
     oof = scores[scores.bootstrap.eq("joint")].set_index(["host", "measure", "configuration"], verify_integrity=True)
     test = test_scores[test_scores.reference_host.eq(BASELINE[0]) & test_scores.reference.eq(BASELINE[1])]
@@ -665,7 +687,8 @@ def reach_gain_table(reach, policies=POLICIES, reaches=VIEW_REACHES):
 
 def reach_gain_figure(reach, policies=POLICIES):
     """Cumulative incremental buyers by reach, then each policy's gain over the baseline with its 95% band."""
-    fig, axes = plt.subplots(1, 1 + len(policies), figsize=(4.0 * (1 + len(policies)), 4.3), layout="constrained")
+    count = 1 + len(policies)  # More than four panels wrap into rows of four.
+    fig, axes = _panels(count, width=4.0 * count if count <= 4 else 13.6, height=4.3 if count <= 4 else 3.8)
     baseline = _one(reach, *BASELINE).set_index("reach", verify_integrity=True)
     axes[0].plot(baseline.index, baseline.buyers_per_1000_customers, color=STYLES[BASELINE[0]][0], linewidth=1.8,
                  label=_policy_label(*BASELINE))
@@ -684,7 +707,8 @@ def reach_gain_figure(reach, policies=POLICIES):
         average = curve.buyers_gain.mean()
         ax.axhline(average, color=color, linestyle=":", linewidth=1)
         ax.set_title(f"{_policy_label(host, configuration)} minus the baseline\n"
-                     f"Average over all reaches {average:+.2f}, the Qini gain", loc="left", fontsize=10)
+                     f"Average over all reaches {average:+.2f}, the Qini gain", loc="left",
+                     fontsize=10 if count <= 4 else 9)
         limit = max(limit, curve[["buyers_gain_low", "buyers_gain_high"]].abs().to_numpy().max())
     for ax in axes[1:]:
         ax.set_ylim(-1.05 * limit, 1.05 * limit)
@@ -817,8 +841,8 @@ def swap_table(swaps, policies=POLICIES):
     return table
 
 
-# The same views for several groups of policies at once: each model's selection, Original + C, each model's best
-# addition out of fold and on test, and Qwen3 8B used without a host model.
+# The same views for several groups of policies at once: every model with each configuration, and Qwen3 8B used
+# without a host model.
 LLM_HOST = "Qwen3 8B"
 STYLES = {**STYLES, LLM_HOST: ("#9a6a00", "P", (7, 7))}
 
@@ -841,16 +865,15 @@ def _one_host(frame, host, **equal):
     return rows
 
 
-def policy_groups(test_scores, oof_scores, hosts=HOSTS):
-    """The policies compared with CausalPFN Original in the summary, by the reason each one is included."""
-    best = best_additions(test_scores, oof_scores)
-    return {
-        "Selected out of fold": [(host, "Original") for host in hosts if host != BASELINE[0]],
-        "Original + C": [(host, "C") for host in hosts],
-        "Best addition out of fold": [(host, best[host]["out of fold"]) for host in hosts],
-        "Best addition on test": [(host, best[host]["test"]) for host in hosts],
-        "Qwen3 8B alone": [(LLM_HOST, "Direct prompt")],
-    }
+GROUP_NAMES = {"Original": "Original · selected out of fold", "A": "Original + A · purchase history",
+               "C": "Original + C · Qwen3 8B score", "AC": "Original + A + C"}
+
+
+def policy_groups(hosts=HOSTS):
+    """The policies compared with CausalPFN Original in the summary: every model with each configuration."""
+    groups = {GROUP_NAMES[c]: [(host, c) for host in hosts if (host, c) != BASELINE] for c in CORE}
+    groups["Qwen3 8B alone"] = [(LLM_HOST, "Direct prompt")]
+    return groups
 
 
 def _grouped(groups):
@@ -962,7 +985,7 @@ def cohort_heatmap(folds, test_scores, groups):
                 continue
             red, green, blue, _ = cmap(norm(value))
             shade = "white" if 0.21 * red + 0.72 * green + 0.07 * blue < 0.5 else "#172430"
-            ax.text(j, i, f"{value:+.1f}", ha="center", va="center", fontsize=8, color=shade)
+            ax.text(j, i, f"{round(value, 1) + 0.0:+.1f}", ha="center", va="center", fontsize=8, color=shade)
         ahead = [f"{int(np.nansum(row > 0))}/{int(np.isfinite(row).sum())}" for row in grid]
         for i, text in enumerate(ahead):
             ax.annotate(text, (1, i), xycoords=("axes fraction", "data"), xytext=(4, 0), textcoords="offset points",
@@ -1001,24 +1024,12 @@ def swap_wide(swaps, groups, reaches=(10, 30)):
 POOLED_MEASURES = ("yield_10", "qini")  # The campaign contacts about 10% of customers, so 10% yield leads.
 
 
-def holm(p_values):
-    """Holm-adjusted p-values, in the order given."""
-    order = np.argsort(p_values)
-    adjusted, running = np.empty(len(p_values)), 0.0
-    for position, index in enumerate(order):
-        running = max(running, min(1.0, (len(p_values) - position) * p_values[index]))
-        adjusted[index] = running
-    return adjusted
-
-
 def pooled_check(pooled, host="CHAUN", configuration="Original", measures=POOLED_MEASURES):
-    """One policy against CausalPFN Original on all customers, adjusted for testing the given measures together.
+    """One policy against CausalPFN Original on all customers, with each stage's own gain.
 
-    Each p-value is the larger of the joint and the customer-only bootstrap p-values.
+    The pooling was decided after the test results were known, so the table gives intervals and no p-value.
     """
     rows = [_one(pooled, host, configuration, measure=measure).iloc[0] for measure in measures]
-    p_values = np.array([max(row.joint_p, row.customer_p) for row in rows])
-    adjusted = holm(p_values)
     table = {}
     for position, (measure, row) in enumerate(zip(measures, rows, strict=True)):
         kind = INTERVAL[measure]
@@ -1027,7 +1038,6 @@ def pooled_check(pooled, host="CHAUN", configuration="Original", measures=POOLED
             "Baseline": row.baseline_value, "Policy": row.value, "Gain": row.gain,
             "Relative gain": f"{row.gain / row.baseline_value:+.0%}",
             "95% interval": f"{row[f'{kind}_low']:+.2f} to {row[f'{kind}_high']:+.2f}",
-            "One-sided p": p_values[position], f"Holm p over {len(measures)} measures": adjusted[position],
             "Resamples ahead": _share(row[f"{kind}_share_ahead"]),
             "Seeds ahead": "one fit" if host in SINGLE_FIT else f"{int(row.seeds_better)}/10",
             "Out-of-fold gain": row.out_of_fold_gain, "Test gain": row.test_gain,
@@ -1098,9 +1108,9 @@ def pooled_figure(pooled, groups, measures=POOLED_MEASURES):
 
 
 def host_groups(host, test_scores, oof_scores):
-    """One model's policies to follow through every view: its selection, each feature block and its best additions.
+    """One model's policies to follow through every view: its selection, each feature block and both together.
 
-    A best addition that is already listed as a single block or as all blocks together is not repeated.
+    A best addition that is already listed as a single block or as both blocks together is not repeated.
     """
     best = best_additions(test_scores, oof_scores)[host]
     listed = [*FEATURES, ALL_BLOCKS]
@@ -1111,5 +1121,124 @@ def host_groups(host, test_scores, oof_scores):
                                 ("Best addition on test", best["test"])):
         if configuration not in listed:
             groups[name] = [(host, configuration)]
-    groups["All three blocks"] = [(host, ALL_BLOCKS)]
+    groups["Both feature blocks"] = [(host, ALL_BLOCKS)]
     return groups
+
+
+# Views added after the review: ensemble against single fit, the classical learners as references, and how large
+# a gain each comparison could have detected.
+STAGE_NAMES = {"out of fold": "Out of fold · 131,835", "test": "Test · 40,008", "pooled": "All · 171,843"}
+
+
+def ensemble_effect(seed_scores, oof_scores, test_seeds, test_scores, hosts):
+    """How much of each ten-seed model's lead over the single CausalPFN fit comes from averaging its seeds.
+
+    The lead of a single seed is the mean over the ten seeds of each seed's own gain over CausalPFN Original.
+    """
+    stable = seed_scores[seed_scores.rule.eq(STABLE_RULE)]
+    baseline = _one(stable, *BASELINE)
+    rows = {}
+    for measure, name in MEASURES.items():
+        for host in hosts:
+            single = _one(stable, host, "Original")[measure]
+            if len(single) != 10:
+                raise ValueError(f"Expected ten seeds for {host}")
+            reference = baseline[measure].drop_duplicates().item()
+            ensemble = _one(oof_scores, host, "Original", measure=measure,
+                            bootstrap="joint").value.item() - reference
+            test_single = _one(test_seeds, host, "Original", measure=measure).gain
+            test_ensemble = _one(test_scores, host, "Original", measure=measure, reference_host=BASELINE[0],
+                                 reference=BASELINE[1]).gain.item()
+            rows[(name, host)] = {
+                ("Out of fold", "One seed"): single.mean() - reference, ("Out of fold", "Ensemble"): ensemble,
+                ("Out of fold", "From averaging"): ensemble - (single.mean() - reference),
+                ("Out of fold", "Seeds ahead alone"): f"{int((single > reference).sum())}/10",
+                ("Test", "One seed"): test_single.mean(), ("Test", "Ensemble"): test_ensemble,
+                ("Test", "From averaging"): test_ensemble - test_single.mean(),
+                ("Test", "Seeds ahead alone"): f"{int((test_single > 0).sum())}/10",
+            }
+    table = pd.DataFrame.from_dict(rows, orient="index")
+    table.index = pd.MultiIndex.from_tuples(table.index, names=["Measure", "Lead over CausalPFN Original"])
+    table.columns = pd.MultiIndex.from_tuples(table.columns)
+    return table
+
+
+def classical_table(versus, reference, measure="qini", hosts=ALL_HOSTS):
+    """Each model's Original against one classical learner's Original, in each group of customers."""
+    rows = {}
+    kind = INTERVAL[measure]
+    for host in hosts:
+        if host == reference:
+            continue
+        entry = {}
+        for stage, label in STAGE_NAMES.items():
+            row = _one(versus, host, "Original", stage=stage, measure=measure, reference_host=reference).iloc[0]
+            entry[(label, "Gain")] = row.gain
+            entry[(label, "95% interval")] = f"{row[f'{kind}_low']:+.2f} to {row[f'{kind}_high']:+.2f}"
+            entry[(label, "Resamples ahead")] = _share(row[f"{kind}_share_ahead"])
+        rows[host] = entry
+    table = pd.DataFrame.from_dict(rows, orient="index")
+    table.columns = pd.MultiIndex.from_tuples(table.columns)
+    return table.rename_axis(f"{MEASURES[measure]} of Original minus {reference} Original")
+
+
+def classical_figure(versus, measure="qini", hosts=ALL_HOSTS, stage="pooled"):
+    """Every model's Original against X Learner Original and DA Learner Original on all customers."""
+    kind = INTERVAL[measure]
+    fig, axes = plt.subplots(1, len(CLASSICAL), figsize=(11.4, 0.42 * len(hosts) + 1.7), sharex=True,
+                             layout="constrained")
+    for ax, reference in zip(axes, CLASSICAL, strict=True):
+        others = [host for host in hosts if host != reference]
+        ax.axvline(0, color="#58697b", linestyle="--", linewidth=0.9)
+        for y, host in enumerate(others):
+            row = _one(versus, host, "Original", stage=stage, measure=measure, reference_host=reference).iloc[0]
+            color = STYLES[host][0]
+            ax.hlines(y, row[f"{kind}_low"], row[f"{kind}_high"], color=color, linewidth=2, alpha=0.55)
+            ax.scatter(row.gain, y, color=color, marker=STYLES[host][1], s=46, zorder=3, edgecolors="white",
+                       linewidths=0.6)
+        ax.set(yticks=range(len(others)), ylim=(len(others) - 0.5, -0.5))
+        ax.set_yticklabels([f"{host} Original" for host in others], fontsize=8)
+        ax.set_title(f"Against {reference} Original", loc="left", fontsize=10, color=STYLES[reference][0],
+                     weight="bold")
+        ax.grid(axis="x", alpha=0.15)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    unit = "buyers per 1,000 customers" if measure == "qini" else "buyers per 1,000 SMS"
+    fig.supxlabel(f"{MEASURES[measure]} gain · {unit} · {kind} bootstrap 95% · {STAGE_NAMES[stage]} customers",
+                  fontsize=9)
+    fig.suptitle("Each model's Original against the two classical learners", fontsize=11)
+    return fig
+
+
+def detectable_table(detectable, comparison="Original against CausalPFN Original", measure="qini",
+                     stages=("out of fold", "test, preregistered draws", "pooled")):
+    """Measured gain beside the gain a comparison of that precision could have detected with 80% power."""
+    rows = detectable[detectable.comparison.eq(comparison) & detectable.measure.eq(measure)]
+    names = {**STAGE_NAMES, "test, preregistered draws": STAGE_NAMES["test"]}
+    out = {}
+    for stage in stages:
+        for row in rows[rows.stage.eq(stage)].itertuples():
+            out[(names[stage], f"{row.host} {row.configuration}")] = {
+                "Baseline": row.baseline_value, "Measured gain": row.gain, "Standard error": row.standard_error,
+                "Detectable at 5%": row.detectable_gain,
+                "As a share of the baseline": f"{row.detectable_share_of_baseline:.0%}",
+                "Detectable among eight claims": row.detectable_gain_holm,
+            }
+    table = pd.DataFrame.from_dict(out, orient="index")
+    table.index = pd.MultiIndex.from_tuples(table.index, names=["Customers", comparison])
+    return table
+
+
+def alone_table(alone):
+    """The two stored scores used directly as rankings, against CausalPFN Original, in each group of customers."""
+    rows = {}
+    for row in alone.itertuples():
+        kind = INTERVAL[row.measure]
+        rows[(row.configuration, STAGE_NAMES[row.stage], MEASURES[row.measure])] = {
+            "Value": row.value, "Baseline": row.reference_value, "Gain": row.gain,
+            "95% interval": f"{getattr(row, f'{kind}_low'):+.2f} to {getattr(row, f'{kind}_high'):+.2f}",
+        }
+    table = pd.DataFrame.from_dict(rows, orient="index")
+    table.index = pd.MultiIndex.from_tuples(table.index, names=["Score used as the ranking", "Customers", "Measure"])
+    return table

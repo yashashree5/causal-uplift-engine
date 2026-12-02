@@ -1,11 +1,16 @@
 """Limit the stable study's published tables to the feature blocks that are reported.
 
-The study fitted Original plus every subset of four blocks. Block D, four arithmetic formulas, is not reported for
-now, because its formulas have to be generated again before they say anything about LLM-proposed features. The
-fits stay as they are. This module names the configurations that are reported and does the two things that
-leaving a block out requires:
+The study fitted Original plus every subset of four blocks. Two of them are not reported as added features, and
+their fits stay as they are:
 
-* **Rows.** ``keep`` and ``copy_reported`` drop every row whose configuration or reference contains the block.
+* **B**, the TabPFN uplift estimate, is reported as a model in its own right (``stable_learners.py``), fitted on a
+  larger sample than the 2,048 customers each of its purchase models saw as a feature.
+* **D**, four arithmetic formulas, has to be generated again before it says anything about LLM-proposed features.
+
+That leaves two augmentations, A and C, and four configurations: Original, A, C and AC. This module names them and
+does the two things that leaving a block out requires:
+
+* **Rows.** ``keep`` and ``copy_reported`` drop every row whose configuration or reference contains such a block.
   No other value changes, so the copied text of each kept row is identical to its source.
 * **Out-of-fold selection.** A simultaneous lower bound adjusts for the number of additions it covers, so the
   bounds are recalculated over the reported additions. The script first reproduces the study's own tables for
@@ -13,7 +18,7 @@ leaving a block out requires:
 
     python experiments/retailhero_abcd/stable_reported.py
 
-It writes ``reported/`` inside the study's run folder. ``stable_report.py`` and ``stable_kanite_scores.py``
+It writes ``reported_without_BD/`` inside the study's run folder. ``stable_report.py`` and ``stable_kanite_scores.py``
 publish from there. ``--run`` and ``--kanite-run`` name the two run folders, and every table that is read,
 compared, hashed or written comes from those folders.
 """
@@ -32,10 +37,13 @@ if __package__:
 else:
     from chaun_config import CORE as FITTED
 
-UNREPORTED_BLOCK = "D"
-REPORTED = tuple(c for c in FITTED if UNREPORTED_BLOCK not in c)
+UNREPORTED_BLOCKS = ("B", "D")
+REPORTED = tuple(c for c in FITTED if not set(UNREPORTED_BLOCKS) & set(c))
+FOLDER = "reported_without_" + "".join(UNREPORTED_BLOCKS)
 UNREPORTED = frozenset(FITTED) - frozenset(REPORTED)
 CONFIGURATION_COLUMNS = ("configuration", "reference")
+# The pooled comparison is post hoc, so its one-sided tests are not published. Its intervals are.
+POOLED_TESTS = ("joint_p", "joint_lower95", "customer_p", "customer_lower95")
 ROOT = Path(__file__).resolve().parents[2]
 RUN = ROOT / "outputs/retailhero_stable_oof"
 KANITE_RUN = ROOT / "outputs/retailhero_stable_kanite"
@@ -68,10 +76,13 @@ def keep(frame):
     return frame[~dropped]
 
 
-def copy_reported(source, destination):
-    """Copy a CSV table without its unreported rows, leaving the text of every kept value untouched."""
+def copy_reported(source, destination, drop=()):
+    """Copy a CSV table without its unreported rows, leaving the text of every kept value untouched.
+
+    ``drop`` names columns to leave out as well.
+    """
     table = pd.read_csv(source, dtype=str, keep_default_na=False, na_filter=False)
-    kept = keep(table)
+    kept = keep(table).drop(columns=list(drop))
     kept.to_csv(destination, index=False, lineterminator="\n")
     return len(table), len(kept)
 
@@ -129,7 +140,7 @@ def limited_table(saved_path, recalculated):
         if pd.api.types.is_float_dtype(numbers[column]):
             np.testing.assert_allclose(new[column], numbers[column], rtol=0, atol=1e-9, err_msg=column)
         elif not (new[column].to_numpy() == numbers[column].to_numpy()).all():
-            raise ValueError(f"{saved_path} {column} changed when the block was left out")
+            raise ValueError(f"{saved_path} {column} changed when the blocks were left out")
     table = saved.copy()
     for column in adjusted:
         values = new[column].to_numpy()
@@ -167,7 +178,7 @@ def rescore(run, kanite_run, inputs, reps, out):
     for name, table in tables.items():
         table.to_csv(out / name, index=False, lineterminator="\n")
     record = dict(
-        reported=list(REPORTED), unreported_block=UNREPORTED_BLOCK, reps=reps, reproduced=checked,
+        reported=list(REPORTED), unreported_blocks=list(UNREPORTED_BLOCKS), reps=reps, reproduced=checked,
         sources={name: sha(path) for name, path in saved.items()},
         note="Simultaneous bounds, eligibility and selection are recalculated over the reported additions. "
              "The study's preregistered selection used all fitted additions.",
@@ -178,7 +189,7 @@ def rescore(run, kanite_run, inputs, reps, out):
 
 def reported_table(name, run=RUN, kanite_run=KANITE_RUN):
     """Path of one recalculated table, after checking it was computed from the current scores of both runs."""
-    folder = Path(run) / "reported"
+    folder = Path(run) / FOLDER
     marker = folder / "complete.json"
     if not marker.is_file():
         raise FileNotFoundError("Run stable_reported.py first")
@@ -203,9 +214,9 @@ def main():
 
     set_num_threads(args.threads)
     run = args.run.resolve()
-    rescore(run, args.kanite_run.resolve(), (args.inputs or ss.INPUTS).resolve(), args.reps, run / "reported")
+    rescore(run, args.kanite_run.resolve(), (args.inputs or ss.INPUTS).resolve(), args.reps, run / FOLDER)
     for name in ("configuration_scores.csv", "kanite_oof_scores.csv"):
-        chosen = pd.read_csv(run / "reported" / name)
+        chosen = pd.read_csv(run / FOLDER / name)
         chosen = chosen[chosen.bootstrap.eq("joint") & (chosen.selected | chosen.eligible)]
         print(chosen[["host", "measure", "configuration", "value", "gain", "critical", "simultaneous_lower",
                       "eligible", "selected"]].to_string(index=False), flush=True)

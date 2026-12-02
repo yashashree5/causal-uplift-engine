@@ -1,18 +1,23 @@
 # X5 RetailHero notebooks
 
-Start with the [model summary](retailhero_model_summary.ipynb). It asks which customer ranking to use for an SMS campaign and covers the latest run for PTONet, CHAUN and CausalPFN, and for KANITE, which was fitted in the same design afterwards. The four models share 131,835 customers in five held-out folds and a separate test cohort of 40,008 customers. PTONet, CHAUN and KANITE use ten equally weighted training seeds for each of eight configurations: Original and every combination of purchase history (A), the TabPFN uplift estimate (B) and the Qwen3 8B score (C). The notebooks run on CPU from the published tables.
+Start with the [model summary](retailhero_model_summary.ipynb). It asks which customer ranking to use for an SMS campaign and covers seven models in one design: PTONet, CHAUN and CausalPFN from the preregistered study, and KANITE, TabPFN, X Learner and DA Learner, which were fitted in the same design afterwards. The models share 131,835 customers in five held-out folds and a separate test cohort of 40,008 customers. Each has four configurations: Original, purchase history (A), the Qwen3 8B score (C) and both (AC). PTONet, CHAUN, KANITE, X Learner and DA Learner use ten equally weighted training seeds. CausalPFN and TabPFN are fitted once. The notebooks run on CPU from the published tables.
 
-In the latest run, PTONet and CHAUN were refit with one loss-based checkpoint rule, CausalPFN was added as a third model with the same configurations, and eight preregistered Qini claims were tested on the 40,008 separate customers. None was confirmed. KANITE was not part of the preregistered study. It was fitted afterwards with the same folds, seeds, configurations and checkpoint rule, and its results are descriptive. [Preregistration](../reports/x5-comparison/stable-preregistration.json) · [Test claims](../reports/x5-comparison/stable-test-claims.csv)
+In the latest run, PTONet and CHAUN were refit with one loss-based checkpoint rule, CausalPFN was added as a third model with the same configurations, and eight preregistered Qini claims were tested on the 40,008 separate customers. None was confirmed. The four later models were not part of the preregistered study. They use the same folds, seeds and configurations, and their results are descriptive. [Preregistration](../reports/x5-comparison/stable-preregistration.json) · [Test claims](../reports/x5-comparison/stable-test-claims.csv)
+
+The TabPFN uplift estimate was a feature block, B, in the first version of the study. It is now reported as a model, and the configurations that used it as a feature are no longer in the tables. Their fits are kept.
 
 | Notebook | What it answers |
 |---|---|
-| [Model summary](retailhero_model_summary.ipynb) | How large is each model's gain over the CausalPFN baseline, measured six ways, which additions qualify out of fold, and does checkpoint tuning predict held-out yield? |
+| [Model summary](retailhero_model_summary.ipynb) | How large is each model's gain over the CausalPFN baseline, how large a gain could the study have detected, is CausalPFN the right bar next to the classical learners, how much of a lead comes from averaging seeds, and which additions qualify out of fold? |
 | [PTONet analysis](retailhero_ptonet_vs_causalpfn.ipynb) | Does PTONet beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
 | [CHAUN analysis](retailhero_chaun_vs_causalpfn.ipynb) | Does CHAUN beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
 | [KANITE analysis](retailhero_kanite_vs_causalpfn.ipynb) | Does KANITE, refit in the latest run's design, beat the CausalPFN baseline on test, across seeds, customer groups and campaign sizes, and on all 171,843 customers pooled? |
-| [CausalPFN with added features](retailhero_causalpfn_augmented_vs_causalpfn.ipynb) | Do purchase history, the TabPFN estimate or the Qwen3 8B score improve on CausalPFN with the six Original fields, on test, across customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [CausalPFN with added features](retailhero_causalpfn_augmented_vs_causalpfn.ipynb) | Do purchase history or the Qwen3 8B score improve on CausalPFN with the six Original fields, on test, across customer groups and campaign sizes, and on all 171,843 customers pooled? |
+| [TabPFN analysis](retailhero_tabpfn_vs_causalpfn.ipynb) | Does TabPFN, wrapped in a doubly robust learner with ten seeds and every training customer in each purchase model's sample, beat the CausalPFN baseline, and did the larger sample improve on the 2,048-customer estimate that used to be feature B? |
+| [X Learner analysis](retailhero_xlearner_vs_causalpfn.ipynb) | Does X Learner on random forests beat the CausalPFN baseline in the study's design, and how does every other model compare with X Learner? |
+| [DA Learner analysis](retailhero_dalearner_vs_causalpfn.ipynb) | The same for DA Learner, the strongest method in the CausalPFN authors' own X5 benchmark. |
 
-The four model notebooks have the same sections. Each opens with the model's configurations against CausalPFN Original on test, reads the comparison by campaign size, training seed, customer group and swapped customers, pools all 171,843 customers, and ends with the out-of-fold selection, the contribution of each feature block and the checkpoints.
+The seven model notebooks have the same sections. Each opens with the model's configurations against CausalPFN Original on test, reads the comparison by campaign size, training seed, customer group and swapped customers, pools all 171,843 customers, and ends with the out-of-fold selection, the contribution of each feature block and the fit cost or checkpoints.
 
 ## How the published tables are produced
 
@@ -24,10 +29,14 @@ Every notebook reads the tables under `reports/x5-comparison/` whose names start
 | `experiments/retailhero_abcd/stable_pooled.py` | Computes the post hoc pooled comparison of every policy with the baseline on all 171,843 customers. |
 | `experiments/retailhero_abcd/stable_kanite.py` and `stable_kanite_scores.py` | Fit KANITE in the study's design and score it with the same code and resamples. |
 | `experiments/retailhero_abcd/stable_chaun_tune_loss.py` and `stable_chaun_tune_loss_scores.py` | Refit the published CHAUN fits with the checkpoint loss computed on all tuning customers and compare the result with the published CHAUN scores. A sensitivity check; the notebooks keep the preregistered run. New fits need neither script: `stable_hosts.py` and `stable_confirm.py` use that loss by default, and `--published-rule` keeps the study's chunked loss. |
+| `experiments/retailhero_abcd/stable_learners.py` | Fits TabPFN, X Learner or DA Learner in the study's design: the same folds, test customers, seeds and configurations. |
+| `experiments/retailhero_abcd/stable_added.py` | Scores those three models with the study's code and resamples. It also writes each model against the two classical learners, the two stored scores used alone as rankings, and the gain each comparison could have detected. |
+| `experiments/retailhero_abcd/stable_tabpfn_seed_check.py` | Compares three seeds of TabPFN in the first fold at two sample sizes. |
+| `experiments/retailhero_abcd/stable_causalpfn_seeds.py` | Fits the CausalPFN baseline with further seeds and compares each fit and their ensemble with the published single fit. |
 | `experiments/retailhero_abcd/stable_reported.py` | Names the configurations that are reported and recalculates the out-of-fold selection bounds over them. |
-| `experiments/retailhero_abcd/stable_report.py` and `stable_kanite_scores.py --publish-only` | Publish the tables for the reported configurations. |
+| `experiments/retailhero_abcd/stable_report.py`, `stable_kanite_scores.py --publish-only`, `stable_chaun_tune_loss_scores.py --republish` and `stable_added.py --publish-only` | Publish the tables for the reported configurations. |
 
-The views by reach, seed and swapped customers and the pooled comparison are descriptive and were not preregistered.
+The views by reach, seed and swapped customers, the pooled comparison and everything about the four later models are descriptive and were not preregistered. The pooled tables give intervals and no p-values.
 
 To explore the notebooks locally, install the analysis dependencies and start JupyterLab from the repository root.
 

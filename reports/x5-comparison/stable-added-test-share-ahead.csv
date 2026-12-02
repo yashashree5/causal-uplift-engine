@@ -1,0 +1,40 @@
+host,configuration,measure,joint_share_ahead,customer_share_ahead
+TabPFN,Original,yield_10,0.9984,0.9992
+TabPFN,Original,yield_30,0.9694,0.9716
+TabPFN,Original,qini,0.9962,0.9958
+TabPFN,A,yield_10,0.9944,0.994
+TabPFN,A,yield_30,0.9608,0.9668
+TabPFN,A,qini,0.9626,0.962
+TabPFN,C,yield_10,0.9892,0.9894
+TabPFN,C,yield_30,0.8772,0.887
+TabPFN,C,qini,0.9936,0.9938
+TabPFN,AC,yield_10,0.9876,0.988
+TabPFN,AC,yield_30,0.9656,0.9674
+TabPFN,AC,qini,0.96,0.9606
+X Learner,Original,yield_10,0.9356,0.9344
+X Learner,Original,yield_30,0.7978,0.8152
+X Learner,Original,qini,0.8618,0.8624
+X Learner,A,yield_10,0.5814,0.5932
+X Learner,A,yield_30,0.54,0.6256
+X Learner,A,qini,0.7116,0.7108
+X Learner,C,yield_10,0.7824,0.76
+X Learner,C,yield_30,0.5664,0.5698
+X Learner,C,qini,0.7892,0.7926
+X Learner,AC,yield_10,0.8246,0.8242
+X Learner,AC,yield_30,0.5078,0.4828
+X Learner,AC,qini,0.7684,0.7702
+DA Learner,Original,yield_10,0.9694,0.9714
+DA Learner,Original,yield_30,0.8918,0.9028
+DA Learner,Original,qini,0.955,0.957
+DA Learner,A,yield_10,0.9176,0.913
+DA Learner,A,yield_30,0.8192,0.8494
+DA Learner,A,qini,0.9444,0.9442
+DA Learner,C,yield_10,0.9708,0.9722
+DA Learner,C,yield_30,0.7554,0.7618
+DA Learner,C,qini,0.9356,0.939
+DA Learner,AC,yield_10,0.9128,0.9012
+DA Learner,AC,yield_30,0.7444,0.705
+DA Learner,AC,qini,0.9454,0.948
+TabPFN,Feature B alone,yield_10,0.9264,0.9264
+TabPFN,Feature B alone,yield_30,0.8456,0.8456
+TabPFN,Feature B alone,qini,0.9568,0.9568

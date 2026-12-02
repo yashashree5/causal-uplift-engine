@@ -329,4 +329,4 @@ def test_published_stable_tables_match_the_notebook_claims():
     assert not claims.confirmed.any()
     assert len(sf.claims_table(claims)) == len(claims) == 16
     paired = sf.transfer_table(scores, test)
-    assert len(paired) == 3 * 7 and paired[["oof_gain", "test_gain"]].notna().all().all()
+    assert len(paired) == 3 * 3 and paired[["oof_gain", "test_gain"]].notna().all().all()
