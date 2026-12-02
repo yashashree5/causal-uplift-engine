@@ -505,7 +505,7 @@ def test_added_models_use_the_study_baseline_and_combine_like_the_other_models()
     seeds = pd.read_csv(DATA / "stable-added-test-seed-versus-causalpfn.csv")
     assert set(seeds.host) == {host for host, fitted in ADDED.items() if fitted == 10}
     assert seeds.groupby(keys).seed.nunique().eq(10).all()
-    # Every row is a fit of its own. The stored 2,048-customer estimate is one ranking, so it has no seed rows.
+    # The stored 2,048-customer estimate is one ranking, so it has no seed rows.
     assert set(seeds.configuration) == set(REPORTED)
     assert seeds.groupby(keys).value.nunique().eq(10).all()
     ahead = seeds[seeds.gain > 0].groupby(keys).size()
