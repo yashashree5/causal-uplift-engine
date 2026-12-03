@@ -134,7 +134,7 @@ def csv_sources(cells):
     "retailhero_kanite_vs_causalpfn", "retailhero_model_summary",
     "retailhero_causalpfn_augmented_vs_causalpfn", "retailhero_tabpfn_vs_causalpfn",
     "retailhero_xlearner_vs_causalpfn", "retailhero_dalearner_vs_causalpfn",
-    "archive/retailhero_earlier_studies_summary",
+    "retailhero_semester_1_summary", "archive/retailhero_earlier_studies_summary",
     "archive/retailhero_kanite_five_seed_benchmark", "archive/retailhero_ptonet_earlier_studies",
     "archive/retailhero_chaun_earlier_studies",
 ])
@@ -474,6 +474,46 @@ def test_report_charts_are_the_ones_the_model_summary_executed():
         assert f"x5-comparison/figures/{name}" in report
     links = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", report)
     assert links and all((DATA.parent / link).exists() for link in links if not link.startswith("http"))
+
+
+def test_semester_summary_charts_and_text_come_from_its_executed_notebook():
+    from experiments.retailhero_abcd.comparison_figures import SEMESTER_FIGURES, SEMESTER_NOTEBOOK
+
+    cells = json.loads((DATA.parents[1] / "notebooks" / SEMESTER_NOTEBOOK).read_bytes())["cells"]
+    sources = csv_sources(cells)
+    assert len(sources) >= 8 and all(name.startswith("stable-") for name in sources), sorted(sources)
+    by_id = {cell["id"]: cell for cell in cells}
+    report = (DATA.parent / "semester-1-summary.md").read_text(encoding="utf-8")
+    for cell_id, name in SEMESTER_FIGURES.items():
+        outputs = [output.get("data", {}) for output in by_id[cell_id]["outputs"]]
+        encoded = next(data["image/png"] for data in outputs if "image/png" in data)
+        assert (DATA / "figures" / name).read_bytes() == base64.b64decode("".join(encoded)), f"Refresh {name}"
+        assert f"x5-comparison/figures/{name}" in report
+    links = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", report)
+    assert links and all((DATA.parent / link).exists() for link in links if not link.startswith("http"))
+    # The report repeats the notebook's sections, with links rewritten for the report's folder.
+    relative = {"../reports/x5-comparison": "x5-comparison", "](../reports/": "](",
+                "](retailhero_": "](../notebooks/retailhero_"}
+    texts = [f"{key}-{part}" for key in SEMESTER_FIGURES for part in ("text", "reading")]
+    order = list(by_id)
+    assert order.index("scoring-text") < order.index("scoring") < order.index("scoring-reading")
+    for cell_id in ("models", *texts, "limits", "conclusions"):
+        text = "".join(by_id[cell_id]["source"])
+        for old, new in relative.items():
+            text = text.replace(old, new)
+        assert text in report, cell_id
+    # The seed explanation sits under the table of what is compared.
+    models = "".join(by_id["models"]["source"])
+    seed_heading = "**Why CausalPFN is fitted once and the other models ten"
+    assert models.index("| DA Learner |") < models.index(seed_heading)
+    # Check the exact set of policies included in the semester summary.
+    policies = {line.split("|")[1].strip() for line in "".join(by_id["glance-text"]["source"]).splitlines()
+                if line.startswith("| ") and "---" not in line and "Policy" not in line}
+    added = [f"{host} + {name}" for host in ("CausalPFN", "PTONet", "TabPFN")
+             for name in ("A (purchase history)", "C (LLM score)", "AC (both)")]
+    alone = "Qwen3 8B score C alone"  # The language model's score used as the ranking, with no other model.
+    assert policies == {*added, alone, "PTONet", "TabPFN", "X Learner", "DA Learner"}
+    assert "direct prompt" not in report.lower()
 
 
 ADDED = {"TabPFN": 10, "X Learner": 10, "DA Learner": 10}  # Seeds fitted for each model added later.
