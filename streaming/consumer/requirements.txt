@@ -1,0 +1,6 @@
+# Streaming consumer (streaming/consumer/). Python 3.11:
+#   pip install -r streaming/consumer/requirements.txt
+-r ../../requirements-x5.txt
+google-cloud-pubsub==2.44.0
+google-cloud-storage==3.17.2
+redis==8.2.0
