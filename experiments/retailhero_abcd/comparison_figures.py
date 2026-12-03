@@ -108,16 +108,30 @@ STABLE_FIGURES = {
     "pooled-policies": "stable-pooled-policies.png",
     "classical": "stable-versus-classical.png",
 }
+# The semester 1 summary shows a subset of the models, so its charts come from its own notebook.
+SEMESTER_NOTEBOOK = "retailhero_semester_1_summary.ipynb"
+SEMESTER_FIGURES = {
+    "scoring": "semester-1-scoring.png",
+    "glance": "semester-1-pooled-gains.png",
+    "variants": "semester-1-causalpfn-features.png",
+    "nets": "semester-1-ptonet-tabpfn-features.png",
+    "llm": "semester-1-llm-alone.png",
+    "classical": "semester-1-versus-classical.png",
+    "reach": "semester-1-reach.png",
+    "cohorts": "semester-1-customer-groups.png",
+    "firmness": "semester-1-seeds.png",
+}
 
 
-def export_stable_summary(notebook, destination):
-    """Copy the model summary's charts of the latest run, so the report shows what the notebook executed."""
+def export_stable_summary(notebook, destination, figures=None):
+    """Copy a notebook's charts of the latest run, so the report shows what the notebook executed."""
+    figures = STABLE_FIGURES if figures is None else figures
     cells = {c["id"]: c for c in json.loads(notebook.read_bytes())["cells"] if c["cell_type"] == "code"}
     destination.mkdir(parents=True, exist_ok=True)
-    for cell_id, name in STABLE_FIGURES.items():
+    for cell_id, name in figures.items():
         images = [o["data"]["image/png"] for o in cells[cell_id]["outputs"] if "image/png" in o.get("data", {})]
         if not images:
-            raise ValueError(f"Execute the model summary to produce the {cell_id} chart")
+            raise ValueError(f"Execute {notebook.name} to produce the {cell_id} chart")
         (destination / name).write_bytes(base64.b64decode("".join(images[0]), validate=True))
 
 
@@ -125,7 +139,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--corrected", action="store_true", help="Export the archived summary's figures")
     parser.add_argument("--stable", action="store_true", help="Export the model summary's figures")
+    parser.add_argument("--semester", action="store_true", help="Export the semester 1 summary's figures")
     args = parser.parse_args()
+    if args.semester:
+        export_stable_summary(REPORTS.parent / "notebooks" / SEMESTER_NOTEBOOK, FIGURES, SEMESTER_FIGURES)
+        return
     if args.stable:
         export_stable_summary(REPORTS.parent / "notebooks/retailhero_model_summary.ipynb", FIGURES)
         return

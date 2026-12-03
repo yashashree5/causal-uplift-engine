@@ -927,9 +927,8 @@ def reach_gain_wide(reach, groups, reaches=VIEW_REACHES):
 LINE_COLORS = ("#315792", "#ae4d20", "#16714a", "#8a448b", "#9a6a00", "#4e6273")
 
 
-def reach_gain_grid(reach, groups):
+def reach_gain_grid(reach, groups, columns=3):
     """Gain in incremental buyers at every reach, one panel per group of policies."""
-    columns = 3
     rows = (len(groups) + columns - 1) // columns
     fig, axes = plt.subplots(rows, columns, figsize=(11.4, 4.3 * rows + 0.3), sharex=True, sharey=True,
                              layout="constrained", squeeze=False)
@@ -1242,3 +1241,122 @@ def alone_table(alone):
     table = pd.DataFrame.from_dict(rows, orient="index")
     table.index = pd.MultiIndex.from_tuples(table.index, names=["Score used as the ranking", "Customers", "Measure"])
     return table
+
+
+# Views for the semester 1 summary: how a ranking is scored, and each model against itself with added features.
+def scoring_figure(reach, reaches=(10, 30)):
+    """How a ranking is scored, shown on the baseline's test curve against contacting customers at random."""
+    if reach.groupby("reach").baseline_buyers.nunique().ne(1).any():
+        raise ValueError("Expected one baseline curve")
+    curve = reach.drop_duplicates("reach").set_index("reach", verify_integrity=True).sort_index()
+    buyers = curve.baseline_buyers
+    at_random = buyers.index.to_numpy() / 100 * buyers.iloc[-1]
+    qini = float((buyers - at_random).mean())
+    color = STYLES[BASELINE[0]][0]
+    share, ranked, chance = np.r_[0, buyers.index], np.r_[0, buyers], np.r_[0, at_random]
+    fig, ax = plt.subplots(figsize=(8.8, 4.6), layout="constrained")
+    ax.fill_between(share, chance, ranked, color=color, alpha=0.13,
+                    label=f"Gap between the two lines · its mean is the Qini, {qini:.2f}")
+    ax.plot(share, ranked, color=color, linewidth=2, label="CausalPFN Original · SMS sent in ranking order")
+    ax.plot(share, chance, "--", color="#58697b", linewidth=1.2, label="SMS sent to customers at random")
+    for position in reaches:
+        ax.scatter(position, buyers[position], color=color, s=34, zorder=3, edgecolors="white", linewidths=0.6)
+        ax.annotate(f"Top {position}%: {curve.baseline_yield[position]:.0f} extra buyers per 1,000 SMS",
+                    (position, buyers[position]), xytext=(8, -14), textcoords="offset points", fontsize=8,
+                    color="#273746")
+    ax.set(xlim=(0, 100), ylim=(0, None))
+    ax.set_xlabel("Share of customers sent an SMS (%)", fontsize=9)
+    ax.set_ylabel("Extra buyers per 1,000 customers", fontsize=9)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    ax.grid(alpha=0.15)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.suptitle("How a ranking is scored · the baseline on the 40,008 test customers", fontsize=11)
+    return fig
+
+
+ADDITION_NAMES = {**FEATURES, ALL_BLOCKS: f"{ALL_BLOCKS} · both"}
+
+
+def addition_table(oof_scores, test_scores, hosts, measure="qini"):
+    """Change from a model's own Original when features are added, out of fold and on the test customers."""
+    kind = INTERVAL[measure]
+    rows = {}
+    for host in hosts:
+        oof = oof_scores[oof_scores.host.eq(host) & oof_scores.measure.eq(measure) & oof_scores.bootstrap.eq(kind)]
+        oof = oof.set_index("configuration", verify_integrity=True)
+        test = test_scores[test_scores.host.eq(host) & test_scores.measure.eq(measure)
+                           & test_scores.reference_host.eq(host) & test_scores.reference.eq("Original")]
+        test = test.set_index("configuration", verify_integrity=True)
+        for configuration, name in ADDITION_NAMES.items():
+            before, after = oof.loc[configuration], test.loc[configuration]
+            rows[(host, name)] = {
+                ("Out of fold", "Change"): before.gain, ("Out of fold", "Low"): before.pointwise_low,
+                ("Out of fold", "High"): before.pointwise_high, ("Out of fold", "Qualified"): bool(before.eligible),
+                ("Test", "Change"): after.gain, ("Test", "Low"): after[f"{kind}_low"],
+                ("Test", "High"): after[f"{kind}_high"],
+            }
+    table = pd.DataFrame.from_dict(rows, orient="index")
+    table.index = pd.MultiIndex.from_tuples(table.index, names=["Model", "Features added"])
+    table.columns = pd.MultiIndex.from_tuples(table.columns)
+    return table
+
+
+def addition_figure(additions, measure="qini"):
+    """Each model with added features against the same model without them; one panel per model."""
+    hosts = list(dict.fromkeys(additions.index.get_level_values("Model")))
+    fig, axes = plt.subplots(1, len(hosts), figsize=(11.4 if len(hosts) > 1 else 7.2, 3.5), sharex=True,
+                             sharey=True, layout="constrained", squeeze=False)
+    stages = (("Out of fold", "o", -0.17, True), ("Test", "^", 0.17, False))
+    unit = "buyers per 1,000 customers" if measure == "qini" else "buyers per 1,000 SMS"
+    for ax, host in zip(axes.flat, hosts, strict=True):
+        rows, color = additions.loc[host], STYLES[host][0]
+        ax.axvline(0, color="#58697b", linestyle="--", linewidth=0.9)
+        for y, (_, row) in enumerate(rows.iterrows()):
+            for stage, marker, offset, filled in stages:
+                ax.hlines(y + offset, row[(stage, "Low")], row[(stage, "High")], color=color, linewidth=2,
+                          alpha=0.55 if filled else 0.3)
+                ax.scatter(row[(stage, "Change")], y + offset, marker=marker, s=46, zorder=3, linewidths=1.2,
+                           edgecolors=color, facecolors=color if filled else "white")
+        ax.set(yticks=range(len(rows)), ylim=(len(rows) - 0.5, -0.5))
+        ax.set_yticklabels(rows.index, fontsize=8)
+        ax.set_title(f"{host} with added features against {host} Original", loc="left", fontsize=10, color=color,
+                     weight="bold")
+        ax.set_xlabel(f"{MEASURES[measure]} change from {host} Original · {unit}", fontsize=9)
+        ax.grid(axis="x", alpha=0.15)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    handles = [Line2D([], [], marker="o", color="#4e6273", linewidth=2,
+                      label="Out of fold · 131,835 customers · 95% interval"),
+               Line2D([], [], marker="^", markerfacecolor="white", color="#4e6273", linewidth=2, alpha=0.7,
+                      label="Test · 40,008 customers · 95% interval")]
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=9)
+    return fig
+
+
+def alone_figure(score_alone, measures=("qini", "yield_10")):
+    """The Qwen3 8B score C used alone as the ranking, against CausalPFN Original, with 95% intervals."""
+    score = score_alone[score_alone.host.eq(LLM_HOST) & score_alone.configuration.eq("Score C alone")]
+    rows = [(f"Score C alone · {STAGE_NAMES[stage].lower()}", score[score.stage.eq(stage)], STYLES[LLM_HOST][0])
+            for stage in ("out of fold", "test", "pooled")]
+    fig, axes = plt.subplots(1, len(measures), figsize=(11.4, 2.8), sharey=True, layout="constrained")
+    for ax, measure in zip(axes, measures, strict=True):
+        kind = INTERVAL[measure]
+        ax.axvline(0, color="#58697b", linestyle="--", linewidth=0.9)
+        for y, (_, frame, color) in enumerate(rows):
+            row = frame[frame.measure.eq(measure)].iloc[0]
+            ax.hlines(y, row[f"{kind}_low"], row[f"{kind}_high"], color=color, linewidth=2, alpha=0.55)
+            ax.scatter(row.gain, y, color=color, marker=STYLES[LLM_HOST][1], s=50, zorder=3, edgecolors="white",
+                       linewidths=0.6)
+        ax.set(yticks=range(len(rows)), ylim=(len(rows) - 0.5, -0.5))
+        ax.set_yticklabels([name for name, _, _ in rows], fontsize=8)
+        unit = "buyers per 1,000 customers" if measure == "qini" else "buyers per 1,000 SMS"
+        ax.set_xlabel(f"Gain over CausalPFN Original · {unit}", fontsize=9)
+        ax.set_title(f"{MEASURES[measure]} · 95% interval", loc="left", fontsize=10)
+        ax.grid(axis="x", alpha=0.15)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    fig.suptitle("The Qwen3 8B score C used alone as the ranking, against CausalPFN Original", fontsize=11)
+    return fig
