@@ -439,16 +439,27 @@ def pull_and_consume(
     pull_timeout_s: float = 5.0,
     snapshot_interval_s: float = 3600.0,
 ) -> dict[str, int | float]:
-    """Pull from Pub/Sub, update features, ack/nack, and snapshot hourly."""
+    """Pull from Pub/Sub, update features, ack/nack, and snapshot hourly.
+
+    Poison messages (validation errors) are nacked so they dead-letter after
+    the subscription's maxDeliveryAttempts. Transient errors (e.g. Redis
+    unavailable) are left unacked — the ack deadline provides backoff, and
+    immediately nacking would burn all delivery attempts and send good
+    messages to the DLQ. Bounded runs (``max_messages`` set) stop after
+    several consecutive empty polls, so a briefly stalled ordering key or a
+    leased batch does not end the run early.
+    """
     from google.api_core.exceptions import DeadlineExceeded
     from google.cloud import pubsub_v1
 
     subscriber = pubsub_v1.SubscriberClient()
     sub_path = subscriber.subscription_path(project, subscription)
-    total_acked = total_duplicate = total_nacked = 0
+    total_acked = total_duplicate = total_nacked = total_transient_errors = 0
     snapshots_written = 0
     last_snapshot = time.monotonic()
     started = time.monotonic()
+    empty_polls = 0
+    transient_traceback_logged = False
 
     while max_messages is None or (total_acked + total_duplicate + total_nacked) < max_messages:
         limit = pull_max_messages
@@ -460,22 +471,31 @@ def pull_and_consume(
                 timeout=pull_timeout_s,
             )
         except DeadlineExceeded:
-            if max_messages is not None:
+            empty_polls += 1
+            if max_messages is not None and empty_polls >= 12:
                 break
-        if response.received_messages:
+            continue
+        received = response.received_messages
+        empty_polls = empty_polls + 1 if not received else 0
+        if received:
             ack_ids: list[str] = []
             nack_ids: list[str] = []
-            for received in response.received_messages:
+            for entry in received:
                 try:
-                    status = consumer.process_event(bytes(received.message.data))
+                    status = consumer.process_event(bytes(entry.message.data))
                 except ConsumerValidationError:
-                    nack_ids.append(received.ack_id)
+                    nack_ids.append(entry.ack_id)
                     total_nacked += 1
                     continue
-                except Exception:  # noqa: BLE001 — transient (e.g. Redis down): redeliver.
-                    nack_ids.append(received.ack_id)
+                except Exception:  # noqa: BLE001 — transient: leave unacked (deadline = backoff).
+                    total_transient_errors += 1
+                    if not transient_traceback_logged:
+                        import traceback
+
+                        traceback.print_exc()
+                        transient_traceback_logged = True
                     continue
-                ack_ids.append(received.ack_id)
+                ack_ids.append(entry.ack_id)
                 if status == DUPLICATE:
                     total_duplicate += 1
                 else:
@@ -490,8 +510,10 @@ def pull_and_consume(
             if write_snapshot(consumer, writer):
                 snapshots_written += 1
             last_snapshot = time.monotonic()
-        if max_messages is not None and not response.received_messages:
+        if max_messages is not None and empty_polls >= 12:
             break
+        if total_transient_errors and not received:
+            time.sleep(2)
 
     # Final snapshot on shutdown so a bounded replay always lands in online/.
     if write_snapshot(consumer, writer):
@@ -502,6 +524,7 @@ def pull_and_consume(
         "acked": total_acked,
         "duplicate": total_duplicate,
         "nacked": total_nacked,
+        "transient_errors": total_transient_errors,
         "snapshots": snapshots_written,
         "events_per_second": (total / elapsed) if elapsed > 0 else 0.0,
     }
@@ -596,8 +619,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     print(
         f"consumer finished: acked={stats['acked']} duplicate={stats['duplicate']} "
-        f"nacked={stats['nacked']} snapshots={stats['snapshots']} "
-        f"rate={stats['events_per_second']:.2f} events/sec"
+        f"nacked={stats['nacked']} transient_errors={stats['transient_errors']} "
+        f"snapshots={stats['snapshots']} rate={stats['events_per_second']:.2f} events/sec"
     )
     return 0
 
