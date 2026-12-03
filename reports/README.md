@@ -332,6 +332,7 @@ Steps inside a run overlapped, so the rows of the preregistered run add up to mo
 
 | Question | Notebook |
 |---|---|
+| The presentation version: CausalPFN baseline, TabPFN as Model 1, the two augmentations and PTONet | [Semester 1 presentation](semester-1-presentation.md) |
 | The short version for the class: CausalPFN against its variants, PTONet, TabPFN, X Learner and DA Learner | [Semester 1 summary](semester-1-summary.md) · [Notebook](../notebooks/retailhero_semester_1_summary.ipynb) |
 | All seven models side by side | [Model summary](../notebooks/retailhero_model_summary.ipynb) |
 | PTONet in detail | [PTONet](../notebooks/retailhero_ptonet_vs_causalpfn.ipynb) |

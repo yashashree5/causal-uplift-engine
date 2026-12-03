@@ -6,6 +6,7 @@ Estimating who a marketing campaign actually persuades. We reproduce **CausalPFN
 
 | Document | What it covers |
 |---|---|
+| [Semester 1 presentation](reports/semester-1-presentation.md) | CausalPFN baseline against TabPFN (Model 1), with purchase-history and LLM augmentations and PTONet |
 | [X5 RetailHero model reports](reports/README.md) | PTONet and CHAUN targeting policies at 10% and 30% reach, plus the KANITE and CausalPFN benchmark |
 | [Project plan](docs/PROJECT_PLAN.md) | Problem, baseline targets, models, architecture, roles, timeline, risks |
 | [Linear backlog](docs/LINEAR_BACKLOG.md) | Milestones and issues to create in Linear |
