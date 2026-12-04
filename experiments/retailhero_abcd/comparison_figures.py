@@ -120,6 +120,8 @@ SEMESTER_FIGURES = {
     "reach": "semester-1-reach.png",
     "cohorts": "semester-1-customer-groups.png",
     "firmness": "semester-1-seeds.png",
+    "cuped": "semester-1-cuped.png",
+    "cuped-change": "semester-1-cuped-change.png",
 }
 
 

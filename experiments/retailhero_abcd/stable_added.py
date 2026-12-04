@@ -231,8 +231,8 @@ def compare(keys, values, policy, reference, measure):
     return row
 
 
-def test_stage(runs, stable_run, kanite_run, seeds):
-    """Every model on the test customers, after the study's published contrasts reproduce from the same draws."""
+def test_ranks(runs, stable_run, kanite_run, seeds):
+    """Every policy's seed rankings of the test customers, with the customers' treatment and outcome."""
     confirm = stable_run / "confirm"
     stable_keys, stable_ranks, ids, t, y = sb.load(confirm)
     kept = [(host, config) for host in STUDY_HOSTS for config in REPORTED]
@@ -249,7 +249,13 @@ def test_stage(runs, stable_run, kanite_run, seeds):
     keys += list(ALONE)
     ranks += [np.stack([ss.seed_ranks(estimate, ids)] * len(ss.SEEDS))[None],
               stable_ranks[[stable_keys.index(ALONE[1])]]]
-    ranks = np.concatenate(ranks).astype(np.int32)
+    return keys, np.concatenate(ranks).astype(np.int32), ids, t, y
+
+
+def test_stage(runs, stable_run, kanite_run, seeds):
+    """Every model on the test customers, after the study's published contrasts reproduce from the same draws."""
+    confirm = stable_run / "confirm"
+    keys, ranks, ids, t, y = test_ranks(runs, stable_run, kanite_run, seeds)
     values, counts, cutoffs, orders = sb.cubes(ranks, ids, t, y, REPS)
     published = pd.read_csv(confirm / "results/test_scores.csv")
     published = published[published.reference_host.eq(sb.REFERENCE[0]) & published.reference.eq(sb.REFERENCE[1])

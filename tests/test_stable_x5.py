@@ -314,6 +314,48 @@ def test_trainer_scores_chaun_on_the_whole_tune_split_by_default_and_keeps_the_p
         assert 0 < chunked - whole < 0.01
 
 
+def test_cuped_adjustment_keeps_the_sms_effect_and_removes_only_predictable_noise():
+    cuped = pytest.importorskip("stable_cuped")  # Needs the model libraries, which CI does not install.
+    rng = np.random.default_rng(21)
+    n = 20000
+    t = rng.integers(0, 2, n).astype(np.int32)
+    prediction = 1 / (1 + np.exp(-(0.4 + 1.2 * rng.normal(size=n))))  # Known before the SMS.
+    y = (rng.random(n) < np.clip(prediction + 0.05 * t, 0, 1)).astype(np.int32)
+    adjusted, record = cuped.adjust(y, prediction, t)
+    sms, none = t == 1, t == 0
+    # The adjusted difference is the raw difference minus theta times the chance gap in the prediction.
+    raw = y[sms].mean() - y[none].mean()
+    gap = prediction[sms].mean() - prediction[none].mean()
+    assert record["prediction_gap_between_arms"] == pytest.approx(gap)
+    difference = adjusted[sms].mean() - adjusted[none].mean()
+    assert difference == pytest.approx(raw - record["theta"] * gap, abs=1e-12)
+    assert adjusted.mean() == pytest.approx(y.mean(), abs=1e-12)
+    assert record["theta"] == pytest.approx(1, abs=0.1) and 0.1 < record["variance_removed"] < 0.5
+
+    def within(values):
+        return sum(((values[arm] - values[arm].mean()) ** 2).sum() for arm in (sms, none))
+
+    assert within(adjusted) == pytest.approx((1 - record["variance_removed"]) * within(y.astype(float)))
+    # A prediction unrelated to the outcome removes nothing.
+    assert abs(cuped.adjust(y, rng.random(n), t)[1]["variance_removed"]) < 1e-3
+    # The scoring kernel accepts the adjusted outcome and gives the direct top-k difference.
+    order = rng.permutation(n)
+    yields, qini, cutoffs = run_curve(order, np.ones(n), t, adjusted)
+    assert yields[0] == pytest.approx(naive(order, t, adjusted, n // 10))
+    uplift = np.array([naive(order, t, adjusted, k) * k / n for k in cutoffs])
+    assert qini == pytest.approx(np.mean(uplift - cutoffs / n * uplift[-1]))
+    # Across reruns of the randomisation the adjusted difference centres on the same effect with less spread.
+    raw_draws, adjusted_draws = [], []
+    for _ in range(300):
+        arm = rng.integers(0, 2, n).astype(np.int32)
+        outcome = (rng.random(n) < np.clip(prediction + 0.05 * arm, 0, 1)).astype(np.int32)
+        again, _ = cuped.adjust(outcome, prediction, arm)
+        raw_draws.append(outcome[arm == 1].mean() - outcome[arm == 0].mean())
+        adjusted_draws.append(again[arm == 1].mean() - again[arm == 0].mean())
+    assert np.mean(adjusted_draws) == pytest.approx(np.mean(raw_draws), abs=0.001)
+    assert np.std(adjusted_draws) < 0.95 * np.std(raw_draws)
+
+
 def test_published_stable_tables_match_the_notebook_claims():
     import pandas as pd
 

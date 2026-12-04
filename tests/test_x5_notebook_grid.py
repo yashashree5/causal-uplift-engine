@@ -497,7 +497,7 @@ def test_semester_summary_charts_and_text_come_from_its_executed_notebook():
     texts = [f"{key}-{part}" for key in SEMESTER_FIGURES for part in ("text", "reading")]
     order = list(by_id)
     assert order.index("scoring-text") < order.index("scoring") < order.index("scoring-reading")
-    for cell_id in ("models", *texts, "limits", "conclusions"):
+    for cell_id in ("models", *texts, "limits", "conclusions", "compute"):
         text = "".join(by_id[cell_id]["source"])
         for old, new in relative.items():
             text = text.replace(old, new)
@@ -514,6 +514,82 @@ def test_semester_summary_charts_and_text_come_from_its_executed_notebook():
     alone = "Qwen3 8B score C alone"  # The language model's score used as the ranking, with no other model.
     assert policies == {*added, alone, "PTONet", "TabPFN", "X Learner", "DA Learner"}
     assert "direct prompt" not in report.lower()
+
+
+def test_semester_summary_compute_times_match_the_full_report():
+    def minutes(text):
+        hours, mins = re.search(r"(\d+) h", text), re.search(r"(\d+) min", text)
+        return 60 * int(hours.group(1) if hours else 0) + int(mins.group(1) if mins else 0)
+
+    heading = "## Compute time and environment"
+    report = (DATA.parent / "semester-1-summary.md").read_text(encoding="utf-8")
+    section = report[report.index(heading):report.index("## Where to read more")]
+    assert "| Approach | Device | Wall-clock time |" in section
+    # The total is the full report's runs without the KANITE run, which this summary does not cover.
+    full = (DATA.parent / "README.md").read_text(encoding="utf-8")
+    run_row = r"^\| ([A-Za-z-]+ run), [^|]*\|[^|]*\| ([^|]+) \|$"
+    runs = dict(re.findall(run_row, full[full.index(heading):], flags=re.M))
+    assert len(runs) == 6 and "KANITE run" in runs
+    total = sum(minutes(value) for name, value in runs.items() if name != "KANITE run")
+    rented = minutes(runs["TabPFN run"])
+    sentence = r"about \*\*(.+?)\*\* of wall-clock time: (.+?) on one workstation and (.+?) on a rented"
+    stated = re.search(sentence, section)
+    assert [minutes(part) for part in stated.groups()] == [total, total - rented, rented]
+    assert total == 13 * 60 + 47
+    # The environment is the full report's, word for word.
+    environment = full[full.index("| Environment | |"):full.index("[Fit records]")].strip()
+    assert environment in section
+
+
+def test_cuped_check_starts_from_the_published_gains_and_changes_only_the_outcome():
+    cuped = pd.read_csv(DATA / "stable-cuped-versus-causalpfn.csv")
+    keys = ["host", "configuration", "measure"]
+    versus_baseline = cuped[cuped.reference_host.eq("CausalPFN") & cuped.reference.eq("Original")]
+    pooled = versus_baseline[versus_baseline.stage.eq("pooled")].set_index(keys)
+    assert pooled.index.is_unique
+    # Before CUPED, the table holds the published pooled gains and intervals of every model.
+    published = pd.concat([pd.read_csv(DATA / name) for name in (
+        "stable-pooled-versus-causalpfn.csv", "stable-kanite-pooled-versus-causalpfn.csv",
+        "stable-added-pooled-versus-causalpfn.csv")]).set_index(keys)
+    assert len(published) == 27 * 3 and set(published.index) < set(pooled.index)
+    columns = ["gain", "joint_low", "joint_high", "customer_low", "customer_high"]
+    np.testing.assert_allclose(pooled.loc[published.index, columns], published[columns], rtol=0, atol=1e-9)
+    for stage, column in (("out of fold", "out_of_fold_gain"), ("test", "test_gain")):
+        ours = versus_baseline[versus_baseline.stage.eq(stage)].set_index(keys).gain
+        np.testing.assert_allclose(ours[published.index], published[column], rtol=0, atol=1e-9)
+    alone = pd.read_csv(DATA / "stable-score-alone.csv")
+    alone = alone[alone.configuration.eq("Score C alone")].set_index(["stage", "measure"])
+    ours = cuped[cuped.configuration.eq("Score C alone")].set_index(["stage", "measure"])
+    assert len(ours) == 9
+    np.testing.assert_allclose(ours.loc[alone.index, columns], alone[columns], rtol=0, atol=1e-9)
+    # The prediction is balanced between the arms, as a quantity fixed before the SMS must be.
+    covariate = pd.read_csv(DATA / "stable-cuped-covariate.csv")
+    assert list(covariate.group) == [*(f"fold {fold}" for fold in range(1, 6)), "test"]
+    assert covariate.customers.sum() == 171843 and covariate.customers.iloc[-1] == 40008
+    assert (covariate.prediction_gap_between_arms.abs() < 2.5 * covariate.prediction_gap_standard_error).all()
+    assert covariate.theta.between(0.95, 1.05).all() and covariate.variance_removed.between(0.18, 0.21).all()
+    # CUPED removes about that share of each comparison's variance and shifts no estimate by much.
+    ratio = (cuped.cuped_standard_error / cuped.standard_error) ** 2
+    np.testing.assert_allclose(cuped.variance_ratio, ratio, rtol=0, atol=1e-12)
+    qini = versus_baseline[versus_baseline.measure.eq("qini")]
+    assert qini.variance_ratio.between(0.74, 0.86).all()
+    assert qini.joint_interval_ratio.between(0.85, 0.93).all()
+    assert ((versus_baseline.cuped_gain - versus_baseline.gain).abs() < versus_baseline.standard_error).all()
+    # The comparisons of the eight preregistered claims are in the table, and none clears zero on test.
+    claims = pd.read_csv(DATA / "stable-test-claims.csv")
+    claims = claims[claims.family.eq("primary")]
+    registered = claims.merge(cuped[cuped.stage.eq("test")], on=[*keys, "reference_host", "reference"],
+                              validate="one_to_one", suffixes=("_claim", ""))
+    assert len(registered) == 8
+    np.testing.assert_allclose(registered.gain, registered.gain_claim, rtol=0, atol=1e-9)
+    assert (registered.cuped_joint_low < 0).all() and (registered.cuped_joint_high > 0).all()
+    manifest = json.loads((DATA / "stable-cuped-manifest.json").read_bytes())
+    assert manifest["reproduced"] == 90 and manifest["reps"] == 5000 and len(manifest["published"]) == 2
+    for name, digest in manifest["published"].items():
+        content = (DATA / name).read_bytes()
+        assert b"\r" not in content and hashlib.sha256(content).hexdigest() == digest, name
+    for name, digest in manifest["reproduced_tables"].items():
+        assert hashlib.sha256((DATA / name).read_bytes()).hexdigest() == digest, name
 
 
 ADDED = {"TabPFN": 10, "X Learner": 10, "DA Learner": 10}  # Seeds fitted for each model added later.

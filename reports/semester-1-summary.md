@@ -7,6 +7,7 @@
 - **CausalPFN against X Learner and DA Learner.** X Learner gained +1.49 (+0.09 to +2.82) and DA Learner +1.16 (−0.07 to +2.39). Both are random-forest learners with default settings.
 - **The language model on its own.** Ranking customers by the Qwen3 8B score alone, with no other model, changed Qini by −0.21 (−1.94 to +1.51) against the baseline on all customers. The interval includes zero.
 - **How firm this is.** With the six fields, the pooled intervals are above zero for TabPFN and X Learner and include zero for PTONet and DA Learner. On the 40,008 test customers, only TabPFN Original had a Qini interval above zero among the six-field comparisons. For an individual comparison, the estimated gain needed for 80% power was 3.4 to 3.6 Qini. The baseline scored 2.96. The pooled comparison was chosen after the test results were known, and TabPFN, X Learner and DA Learner were added after them. These results describe this dataset. They are not confirmed findings.
+- **A check with CUPED.** Removing the part of the purchase outcome that pre-SMS data predicts made the pooled Qini intervals 8% to 12% narrower. PTONet's and DA Learner's pooled intervals then lie above zero. The added features still show no measurable change, and none of the eight registered comparisons clears zero on test. The check was added after the results were known.
 
 The full study also covers two more models, CHAUN and KANITE. [Full report](README.md)
 
@@ -241,6 +242,30 @@ Averaging adds less than 0.05 Qini for TabPFN, X Learner and DA Learner. For PTO
 
 **How to read the chart.** Each dot is one seed's gain over the baseline and the bar is the mean of the ten. The dots of one model spread over a range, which is why its ten fits are averaged.
 
+## A check with CUPED
+
+Every result above is a difference in purchase rates, and whether a customer buys is partly predictable from what was known before the SMS. CUPED removes that predictable part from each customer's outcome before the rankings are scored. The SMS was sent at random, so the predictable part is the same on average for customers who received it and customers who did not. Removing it leaves the expected value of every gain unchanged and takes noise out of it. No model and no ranking changes.
+
+- **The prediction.** A gradient-boosted model predicts purchase from the six loyalty fields and the 16 purchase-history features, ignoring who received the SMS. No customer is predicted by a model that saw their outcome: each fold is predicted from the other four, and the test customers from the out-of-fold customers.
+- **It removed about a fifth of the noise.** The prediction explained 19.1% to 20.0% of the purchase variance in the six groups of customers. For the policies of this summary, the pooled Qini intervals became 8% to 12% narrower and the pooled 10% yield intervals 5% to 11% narrower.
+- **The estimates also moved, by less than one standard error.** CUPED corrects chance differences in purchase history between the customers who received the SMS and those who did not, so an estimate shifts as well as tightens. The largest shift among these comparisons was 0.7 standard errors.
+- **PTONet and DA Learner move above zero on pooled Qini.** PTONet's gain over the baseline goes from +1.06 (−0.42 to +2.41) to +1.57 (+0.26 to +2.79), and DA Learner's from +1.16 (−0.07 to +2.39) to +1.32 (+0.22 to +2.43). PTONet with each set of added features moves above zero as well. TabPFN and X Learner stay above zero. The three CausalPFN variants and the Qwen3 8B score alone still include zero.
+- **The added features still do not show.** After CUPED, every interval for a change from a model's own Original still includes zero, for CausalPFN, PTONet and TabPFN, out of fold, on test and pooled.
+- **No registered comparison clears zero on test.** After CUPED the 95% interval of each of the eight registered comparisons still includes zero. PTONet against the baseline goes from −0.12 (−3.00 to +2.63) to +0.31 (−2.22 to +2.69). TabPFN, which has no registered claim, goes from +3.51 (+0.78 to +6.10) to +3.61 (+1.18 to +5.99). These test intervals use the resamples of the pooled comparison, so the ones before CUPED differ slightly from the test intervals in the tables above.
+- **This check is descriptive.** It was added after every result was known, with one prediction model, and its intervals are not adjusted for the number of comparisons. The registered claims were decided without it and stand as reported. An interval that starts just above zero in an analysis chosen afterwards is weak evidence.
+
+[Gains before and after CUPED](x5-comparison/stable-cuped-versus-causalpfn.csv) · [The purchase prediction in each group](x5-comparison/stable-cuped-covariate.csv) · [Scoring script](../experiments/retailhero_abcd/stable_cuped.py)
+
+![Gain of each policy over CausalPFN Original on all customers, before and after CUPED.](x5-comparison/figures/semester-1-cuped.png)
+
+**How to read the chart.** For each policy, the upper mark is the gain on all customers as reported above and the lower mark is the same gain after CUPED, each with its 95% interval. The lower interval is shorter, and its centre can sit to either side of the upper one.
+
+The next chart takes those two changes apart for the pooled Qini gain. The intervals shrank by a similar amount for every policy, 8% to 12%. The estimates moved by different amounts and in both directions: 10 of the 14 rose and 4 fell, from −0.20 to +0.53. PTONet's four estimates rose the most, by +0.49 to +0.53, which is what carried its intervals above zero.
+
+![How far CUPED moved each policy's pooled Qini gain and how much it shortened the 95% interval.](x5-comparison/figures/semester-1-cuped-change.png)
+
+**How to read the chart.** On the left, a mark to the right of the dashed line means CUPED raised the policy's estimated gain over the baseline, and a mark to the left means it lowered it. On the right, each mark is the change in the width of the policy's 95% interval, and all of them are shorter.
+
 ## Limits
 
 - **One dataset and one campaign.** Everything here is about X5 RetailHero. Nothing shows the ranking of models would be the same elsewhere.
@@ -258,7 +283,45 @@ Averaging adds less than 0.05 Qini for TabPFN, X Learner and DA Learner. For PTO
 5. **A simple baseline was hard to beat.** X Learner with default random forests scored above CausalPFN and was not distinguishable from PTONet or TabPFN.
 6. **A follow-up needs more customers to detect modest gains reliably.** The individual test comparisons had an estimated 80% power for gains of 3.4 to 3.6 Qini. The pooled gains for TabPFN Original (+1.95) and X Learner (+1.49) were smaller.
 
-A follow-up would need three things: a claim about TabPFN or X Learner against CausalPFN that is registered first and tested on customers no decision has used, the same training customers for every model, and a second dataset.
+A follow-up would need three things: a claim about TabPFN or X Learner against CausalPFN that is registered first and tested on customers no decision has used, the same training customers for every model, and a second dataset. It should also register the CUPED adjustment in advance, which here made the intervals about a tenth narrower at no cost in customers.
+
+## Compute time and environment
+
+The work behind this summary took about **13 h 47 min** of wall-clock time: 12 h 19 min on one workstation and 1 h 28 min on a rented GPU for the TabPFN fits. That is every run of the full study except the one that fitted KANITE. The Qwen3 8B score is the largest cost: about 9 hours 20 minutes to train the adapter, score every customer and check the adapter's size.
+
+| Approach | Device | Wall-clock time |
+|---|---|---:|
+| Purchase-history features (A), for all 171,843 customers | CPU and GPU | 17 min |
+| Qwen3 8B score (C): training the adapter on 8,192 customers | GPU | 11 min |
+| Qwen3 8B score (C): scoring all 171,843 customers | GPU | 7 h 2 min |
+| Qwen3 8B score (C): adapter-size check with three smaller adapters | GPU | 2 h 6 min |
+| CausalPFN, Original and its three variants | CPU fit, GPU inference | 1 h 34 min |
+| PTONet, four configurations | CPU, 24 fits at a time | 2 h 10 min, shared with CHAUN |
+| TabPFN, four configurations | Rented GPU, three fits at a time | 1 h 28 min |
+| X Learner and DA Learner | CPU, 30 fits at a time | 1 h 9 min |
+| Qwen3 8B score C alone | | None. It reuses score C. |
+| Seed checks for CausalPFN and TabPFN | CPU and GPU | 38 min |
+| Scoring with 5,000 resamples, out of fold and test | CPU | 6 min |
+
+- **The rows add up to more than the total.** Several steps ran at the same time.
+- **PTONet shared its step with CHAUN.** CHAUN is a model of the full study. The same 24 worker processes fitted both, CHAUN first, and PTONet's fits finished within about an hour of the 2 h 10 min.
+- **Some steps fitted more than is reported.** The CausalPFN and PTONet steps also fitted twelve configurations that are not reported, and their time covers all of them. X Learner and DA Learner were fitted with all four configurations, and this summary reports Original.
+- **Where the times come from.** Wall-clock times come from the timestamps of the saved fits and logs and are accurate to about a minute.
+- **Outside the total.** The first TabPFN fits and the model fits of the earlier study are not counted, and neither is the CUPED check, which took 6 minutes on the CPU. The notebooks read the published tables and run on CPU in seconds.
+
+| Environment | |
+|---|---|
+| Processor | Intel Core i9-14900K, 24 cores and 32 threads |
+| Memory | 64 GB |
+| Graphics card | NVIDIA GeForce RTX 4080 SUPER, 16 GB, in the workstation. NVIDIA A100 SXM, 80 GB, rented on Runpod for the TabPFN fits. |
+| Operating system | Windows 10, build 19045 |
+| Python | 3.10.19 |
+| Libraries for fits and scoring | PyTorch 2.3.1 with CUDA 12.1, NumPy 1.26.4, pandas 2.2.3, scikit-learn 1.5.2, numba 0.68.1, EconML 0.15.1 for the classical learners |
+| Libraries for Qwen3 8B and TabPFN | A separate environment: PyTorch 2.11.0 with CUDA 12.8, Transformers 5.10.0, PEFT 0.18.1, bitsandbytes 0.49.2, TabPFN with the v3.5 checkpoint. Qwen3 8B is loaded in 4-bit. |
+| Environment on the rented A100 | Ubuntu 24.04, Python 3.11.18, PyTorch 2.11.0 with CUDA 12.8, and the workstation's versions of TabPFN, NumPy, SciPy, scikit-learn and pandas. The fit code and the checkpoint are the workstation's, checked by hash. |
+| Parallelism | 24 worker processes for the neural fits, one core per classical fit, deterministic PyTorch algorithms, 16 to 24 threads for scoring |
+
+[Compute record of the full study](README.md#compute-time-and-environment)
 
 ## Where to read more
 

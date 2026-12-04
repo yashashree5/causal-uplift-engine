@@ -1,0 +1,28 @@
+{
+  "reps": 5000,
+  "out_of_fold_customers": 131835,
+  "test_customers": 40008,
+  "reproduced": 90,
+  "covariate": {
+    "model": "HistGradientBoostingClassifier with default settings",
+    "seed": 60290,
+    "features": "the six Original fields and the 16 features of block A",
+    "fitted_on": "the other four folds for each fold; the out-of-fold customers for test"
+  },
+  "stable_test_scores_sha256": "f9aaf426612325bcdeaa0564d8500e4433a877d0c2a82ef8e4417f18e0154e52",
+  "reproduced_tables": {
+    "stable-pooled-versus-causalpfn.csv": "c0e651f3e4d6b955c1d2f03048ef4805f4543d38cb500567eae9648fd545c85c",
+    "stable-kanite-pooled-versus-causalpfn.csv": "86333969049a05dc8e53d63497e53dd8b029e787ffb79b1102775ddeb853b92d",
+    "stable-added-pooled-versus-causalpfn.csv": "6285d7b768585de08a2568be7eca1ffd6cb8f64b7d25e7c532e6116b3fabdf1a",
+    "stable-score-alone.csv": "de7a55d0f84792bd25b43f2a5c31b397a8d490cfcffbd35bc82f388eb2d87b2f"
+  },
+  "note": "Added after every result was known. Not preregistered or adjusted. No ranking changes.",
+  "files": {
+    "stable-cuped-versus-causalpfn.csv": "577651f01095aba6f4abcdb2dedbea686439c99689927b24caf79da15768f716",
+    "stable-cuped-covariate.csv": "4c864dae950fb56e9a639bf505471dbc38eeacd8f3a9382ae259a0a2c3f65028"
+  },
+  "published": {
+    "stable-cuped-versus-causalpfn.csv": "577651f01095aba6f4abcdb2dedbea686439c99689927b24caf79da15768f716",
+    "stable-cuped-covariate.csv": "4c864dae950fb56e9a639bf505471dbc38eeacd8f3a9382ae259a0a2c3f65028"
+  }
+}

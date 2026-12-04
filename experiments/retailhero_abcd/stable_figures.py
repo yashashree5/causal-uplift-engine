@@ -1360,3 +1360,145 @@ def alone_figure(score_alone, measures=("qini", "yield_10")):
         ax.tick_params(axis="y", length=0)
     fig.suptitle("The Qwen3 8B score C used alone as the ranking, against CausalPFN Original", fontsize=11)
     return fig
+
+
+# The CUPED check: every gain again on a purchase outcome with its predictable part removed.
+CUPED_MEASURES = ("qini", "yield_10")
+PUBLISHED_COLOR = "#8b98a5"
+
+
+def cuped_covariate(covariate):
+    """How well the pre-SMS prediction explains purchase in each group of customers."""
+    table = pd.DataFrame({
+        "Customers": covariate.customers.to_numpy(),
+        "AUC of the purchase prediction": covariate.auc.to_numpy(),
+        "Slope theta": covariate.theta.to_numpy(),
+        "Purchase variance removed": [f"{value:.1%}" for value in covariate.variance_removed],
+        "Gap in the prediction between the arms": covariate.prediction_gap_between_arms.to_numpy(),
+        "Standard error of the gap": covariate.prediction_gap_standard_error.to_numpy(),
+    }, index=pd.Index([name.capitalize() for name in covariate.group], name="Customers scored"))
+    return table
+
+
+def _cuped_versus_baseline(cuped, stage):
+    return cuped[cuped.stage.eq(stage) & cuped.reference_host.eq(BASELINE[0]) & cuped.reference.eq(BASELINE[1])]
+
+
+def cuped_claims(cuped, claims, family="primary"):
+    """The comparisons of the preregistered claims on the test customers, before and after CUPED.
+
+    The intervals use the resamples of the pooled comparison, so the ones before CUPED differ slightly from the
+    preregistered intervals. CUPED was not part of the registration, so this is a description, not a retest.
+    """
+    keys = ["host", "configuration", "reference_host", "reference", "measure"]
+    test = cuped[cuped.stage.eq("test")]
+    merged = claims[claims.family.eq(family)][["claim", *keys]].merge(test, on=keys, validate="one_to_one")
+    rows = {}
+    for row in merged.itertuples():
+        kind = INTERVAL[row.measure]
+        after = (getattr(row, f"cuped_{kind}_low"), getattr(row, f"cuped_{kind}_high"))
+        rows[(row.claim, f"{row.host} {row.configuration} against {row.reference_host} {row.reference}")] = {
+            "Test gain": row.gain,
+            "95% interval": f"{getattr(row, f'{kind}_low'):+.2f} to {getattr(row, f'{kind}_high'):+.2f}",
+            "Test gain after CUPED": row.cuped_gain,
+            "95% interval after CUPED": f"{after[0]:+.2f} to {after[1]:+.2f}",
+            "Interval above zero after CUPED": "yes" if after[0] > 0 else "no",
+        }
+    return _grouped_index(pd.DataFrame.from_dict(rows, orient="index"), ("Registered claim", "Comparison"))
+
+
+def cuped_table(cuped, groups, stage="pooled", measures=CUPED_MEASURES):
+    """Each policy's gain over the baseline on the purchase outcome and after CUPED, with the interval's change."""
+    frame, rows = _cuped_versus_baseline(cuped, stage), {}
+    for group, host, configuration in _grouped(groups):
+        entry = {}
+        for measure in measures:
+            row, kind, name = _one(frame, host, configuration, measure=measure).iloc[0], INTERVAL[measure], \
+                MEASURES[measure]
+            entry[(name, "Gain")] = row.gain
+            entry[(name, "95% interval")] = f"{row[f'{kind}_low']:+.2f} to {row[f'{kind}_high']:+.2f}"
+            entry[(name, "Gain after CUPED")] = row.cuped_gain
+            entry[(name, "95% interval after CUPED")] = (f"{row[f'cuped_{kind}_low']:+.2f} to "
+                                                         f"{row[f'cuped_{kind}_high']:+.2f}")
+            entry[(name, "Interval width")] = f"{row[f'{kind}_interval_ratio'] - 1:+.0%}"
+        rows[(group, _policy_label(host, configuration))] = entry
+    table = _grouped_index(pd.DataFrame.from_dict(rows, orient="index"))
+    table.columns = pd.MultiIndex.from_tuples(table.columns)
+    return table
+
+
+def cuped_figure(cuped, groups, stage="pooled", measures=CUPED_MEASURES):
+    """Gain over the baseline with its 95% interval, on the purchase outcome and after CUPED."""
+    frame, policies = _cuped_versus_baseline(cuped, stage), _grouped(groups)
+    fig, axes = plt.subplots(1, len(measures), figsize=(11.4, 0.5 * len(policies) + 1.9), sharey=True,
+                             layout="constrained")
+    for ax, measure in zip(axes, measures, strict=True):
+        kind = INTERVAL[measure]
+        ax.axvline(0, color="#58697b", linestyle="--", linewidth=0.9)
+        for y, (_, host, configuration) in enumerate(policies):
+            row = _one(frame, host, configuration, measure=measure).iloc[0]
+            color, marker = STYLES[host][0], STYLES[host][1]
+            ax.hlines(y - 0.17, row[f"{kind}_low"], row[f"{kind}_high"], color=PUBLISHED_COLOR, linewidth=2)
+            ax.scatter(row.gain, y - 0.17, marker=marker, s=34, facecolors="white", edgecolors=PUBLISHED_COLOR,
+                       linewidths=1.2, zorder=3)
+            ax.hlines(y + 0.17, row[f"cuped_{kind}_low"], row[f"cuped_{kind}_high"], color=color, linewidth=2,
+                      alpha=0.55)
+            ax.scatter(row.cuped_gain, y + 0.17, color=color, marker=marker, s=46, zorder=3, edgecolors="white",
+                       linewidths=0.6)
+        ax.set(yticks=range(len(policies)), ylim=(len(policies) - 0.5, -0.5))
+        ax.set_yticklabels([_policy_label(host, configuration) for _, host, configuration in policies], fontsize=8)
+        unit = "buyers per 1,000 customers" if measure == "qini" else "buyers per 1,000 SMS"
+        ax.set_xlabel(f"Gain over CausalPFN Original · {unit}", fontsize=9)
+        ax.set_title(f"{MEASURES[measure]} · {kind} bootstrap 95%", loc="left", fontsize=10)
+        ax.grid(axis="x", alpha=0.15)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    handles = [
+        Line2D([], [], marker="s", color=PUBLISHED_COLOR, markerfacecolor="white", linewidth=2,
+               label="Purchase outcome, as reported above"),
+        Line2D([], [], marker="s", color="#4e6273", linewidth=2, label="After CUPED"),
+    ]
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=9)
+    fig.suptitle(f"Gain over CausalPFN Original, {STAGE_NAMES[stage].split(' · ')[0].lower()} customers: "
+                 "before and after CUPED", fontsize=11)
+    return fig
+
+
+def cuped_change_figure(cuped, groups, stage="pooled", measure="qini"):
+    """What CUPED changed for each policy: how far its estimated gain moved and how much its interval shrank."""
+    frame, policies, kind = _cuped_versus_baseline(cuped, stage), _grouped(groups), INTERVAL[measure]
+    rows = [_one(frame, host, configuration, measure=measure).iloc[0] for _, host, configuration in policies]
+    unit = "buyers per 1,000 customers" if measure == "qini" else "buyers per 1,000 SMS"
+    panels = (
+        ([row.cuped_gain - row.gain for row in rows], "{:+.2f}", "Shift of the estimated gain",
+         f"Gain after CUPED minus gain as reported · {unit}"),
+        ([100 * (row[f"{kind}_interval_ratio"] - 1) for row in rows], "{:+.0f}%", "Change in the 95% interval's width",
+         "Width after CUPED against width as reported"),
+    )
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 0.36 * len(policies) + 1.7), sharey=True, layout="constrained")
+    for ax, (values, pattern, title, xlabel) in zip(axes, panels, strict=True):
+        ax.axvline(0, color="#58697b", linestyle="--", linewidth=0.9)
+        for y, ((_, host, _), value) in enumerate(zip(policies, values, strict=True)):
+            color, marker = STYLES[host][0], STYLES[host][1]
+            ax.hlines(y, 0, value, color=color, linewidth=2, alpha=0.55)
+            ax.scatter(value, y, color=color, marker=marker, s=46, zorder=3, edgecolors="white", linewidths=0.6)
+            side = 1 if value >= 0 else -1
+            ax.annotate(pattern.format(value).replace("-", "\N{MINUS SIGN}"), (value, y), xytext=(8 * side, 0),
+                        textcoords="offset points", ha="left" if side > 0 else "right", va="center", fontsize=8,
+                        color="#4e6273")
+        low, high = min(0, *values), max(0, *values)
+        pad = 0.16 * (high - low)
+        ax.set_xlim(low - pad, high + pad)
+        ax.set(yticks=range(len(policies)), ylim=(len(policies) - 0.5, -0.5))
+        ax.set_yticklabels([_policy_label(host, configuration) for _, host, configuration in policies], fontsize=8)
+        ax.set_xlabel(xlabel, fontsize=9)
+        ax.set_title(title, loc="left", fontsize=10)
+        ax.grid(axis="x", alpha=0.15)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    axes[1].xaxis.set_major_formatter(lambda value, _: f"{value:+.0f}%".replace("-", "\N{MINUS SIGN}") if value else "0%")
+    fig.suptitle(f"What CUPED changed in each policy's {MEASURES[measure]} gain over CausalPFN Original, "
+                 f"{STAGE_NAMES[stage].split(' · ')[0].lower()} customers", fontsize=11)
+    return fig
