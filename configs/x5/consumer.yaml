@@ -1,0 +1,21 @@
+# Streaming consumer: live per-client features from x5-transactions (TEA-24).
+# Inherits dataset/paths/gcp settings from x5.yaml.
+#
+# Precedence: CLI flag > environment (GOOGLE_CLOUD_PROJECT, X5_GCS_BUCKET, REDIS_URL,
+# PUBSUB_EMULATOR_HOST) > YAML > default.
+# Credentials: Application Default Credentials only (or the emulator, which needs none).
+
+extends: x5.yaml
+
+consumer:
+  subscription: x5-features
+  object_prefix: online/client_features
+  snapshot_interval_s: 3600
+  pull_max_messages: 100
+  pull_timeout_s: 5.0
+  feature_version: v1
+  redis_url: redis://127.0.0.1:6379/0
+  # Campaign cutoff. Must match the gold build (features/aggregates.py) or the
+  # TEA-27 consistency check fails. When unset, the consumer falls back to the
+  # provisional anchor (latest seen tx_ts + 1us), same rule as _gold_common.
+  cutoff: null
