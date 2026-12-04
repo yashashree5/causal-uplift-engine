@@ -122,6 +122,12 @@ Does CausalPFN rank customers better with more information about each one?
 
 **How to read the chart.** The circle is the change out of fold and the triangle the change on test, each with its 95% interval. A feature helps when both marks and their intervals lie to the right of zero.
 
+**CausalPFN's four rankings on the test customers.** The chart below draws the scoring picture from the start of this report for CausalPFN with each feature set. It shows the 40,008 test customers only, where CausalPFN's Qini was 2.96 with the six fields, 4.37 with A, 2.70 with C and 3.18 with AC. The largest change on test came with A, +1.41 (−1.92 to +4.63), against +0.44 out of fold. Every interval of a change includes zero in both groups of customers.
+
+![CausalPFN's extra buyers at every campaign size on the test customers with the six Original fields and with A, C and AC added.](x5-comparison/figures/semester-1-scoring-causalpfn.png)
+
+**How to read the chart.** Each panel is one ranking, drawn like the scoring picture at the start of this report. The coloured line is the ranking, the dashed line is the SMS sent at random, and the grey line repeats CausalPFN Original for comparison. The shaded gap between the coloured and dashed lines, averaged over every campaign size, is the Qini in the panel's title. All lines end at the same point, because a 100% campaign contacts every customer whatever the ranking.
+
 ## CausalPFN against PTONet and TabPFN
 
 PTONet is a neural network trained on this dataset. The TabPFN policy keeps the pretrained transformer weights frozen. Within each training fold, it predicts purchase probability with and without the SMS. Those predictions, the observed treatment and the purchase outcomes supply doubly robust training targets. A gradient-boosted regressor fitted to those targets on X5 gives each held-out customer their final score. Both were run with the six Original fields and with the same three sets of added features as CausalPFN.
@@ -163,6 +169,18 @@ Do purchase history or the LLM score help PTONet or TabPFN? The first two column
 ![Qini change from each model's own Original when features are added to PTONet and to TabPFN, out of fold and on test.](x5-comparison/figures/semester-1-ptonet-tabpfn-features.png)
 
 **How to read the chart.** Read it like the CausalPFN chart above: the circle is the change out of fold and the triangle the change on test.
+
+**PTONet's four rankings on the test customers.** The same picture for PTONet. It shows the 40,008 test customers only, where PTONet's Qini was 2.84 with the six fields, 5.23 with A, 3.83 with C and 5.12 with AC. The largest change on test came with A, +2.39 (−0.18 to +4.74), against −0.36 out of fold. Every interval of a change includes zero in both groups of customers.
+
+![PTONet's extra buyers at every campaign size on the test customers with the six Original fields and with A, C and AC added.](x5-comparison/figures/semester-1-scoring-ptonet.png)
+
+**How to read the chart.** Read it like the CausalPFN picture above. A ranking is ahead of the baseline at the campaign sizes where its coloured line lies above the grey one.
+
+**TabPFN's four rankings on the test customers.** The same picture for TabPFN. It shows the 40,008 test customers only, where TabPFN's Qini was 6.47 with the six fields, 5.86 with A, 6.41 with C and 5.84 with AC. The largest change on test came with AC, −0.63 (−2.71 to +1.45), against +0.64 out of fold. Every interval of a change includes zero in both groups of customers.
+
+![TabPFN's extra buyers at every campaign size on the test customers with the six Original fields and with A, C and AC added.](x5-comparison/figures/semester-1-scoring-tabpfn.png)
+
+**How to read the chart.** Read it like the two pictures above: the coloured line is the ranking, the grey line CausalPFN Original and the dashed line the SMS sent at random.
 
 ## The language model on its own
 
@@ -206,7 +224,15 @@ X Learner and DA Learner are standard uplift methods built on random forests. Th
 
 ## At every campaign size
 
-The yield at one reach depends on where the cut falls, so this view follows each policy from a 1% campaign to a 100% campaign on the 40,008 test customers. A curve above zero across the range means the lead does not depend on one campaign size. [Gain by reach](x5-comparison/stable-test-reach-versus-causalpfn.csv)
+The yield at one reach depends on where the cut falls, so the next two charts follow each ranking from a 1% campaign to a 100% campaign on the 40,008 test customers.
+
+The first draws the scoring picture from the start of this report for each model on the six Original fields and for the Qwen3 8B score used alone. On the test customers the Qini was 2.96 for CausalPFN, 2.84 for PTONet, 6.47 for TabPFN, 4.58 for X Learner, 5.31 for DA Learner and 3.54 for the Qwen3 8B score alone. This is the smaller of the two groups of customers. The sections above give each model's gain on all customers with its interval.
+
+![Extra buyers at every campaign size on the test customers for each model on the six Original fields and for the Qwen3 8B score used alone.](x5-comparison/figures/semester-1-scoring-models.png)
+
+**How to read the chart.** Read it like the pictures of each model's four rankings above. The label beside each dot is the yield at 10% and at 30% reach.
+
+The second chart subtracts the baseline's curve from each policy's, so the differences are easier to see. A curve above zero across the range means the lead does not depend on one campaign size. [Gain by reach](x5-comparison/stable-test-reach-versus-causalpfn.csv)
 
 ![Extra incremental buyers over CausalPFN Original at every campaign size on the 40,008 test customers.](x5-comparison/figures/semester-1-reach.png)
 

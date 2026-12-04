@@ -1362,6 +1362,83 @@ def alone_figure(score_alone, measures=("qini", "yield_10")):
     return fig
 
 
+def _scoring_curves(reach, policies):
+    """Each ranking's extra buyers and yield at every reach, and the line for the SMS sent at random."""
+    if reach.groupby("reach").baseline_buyers.nunique().ne(1).any():
+        raise ValueError("Expected one baseline curve")
+    baseline = reach.drop_duplicates("reach").set_index("reach", verify_integrity=True).sort_index()
+    chance = pd.Series(baseline.index.to_numpy() / 100 * baseline.baseline_buyers.iloc[-1], index=baseline.index)
+    curves = {}
+    for host, configuration in policies:
+        if (host, configuration) == BASELINE:
+            curves[(host, configuration)] = baseline.baseline_buyers, baseline.baseline_yield
+            continue
+        curve = _one(reach, host, configuration).set_index("reach", verify_integrity=True).sort_index()
+        if not curve.index.equals(baseline.index):
+            raise ValueError(f"{host} {configuration} is not scored at every reach")
+        curves[(host, configuration)] = curve.buyers_per_1000_customers, curve.yield_per_1000_sms
+    return baseline, chance, curves
+
+
+def scoring_qini(reach, policies):
+    """Test Qini of each ranking: the mean gap between its curve and the SMS sent at random."""
+    _, chance, curves = _scoring_curves(reach, policies)
+    return pd.Series({policy: float((buyers - chance).mean()) for policy, (buyers, _) in curves.items()})
+
+
+def scoring_grid(reach, policies, columns=2, reaches=(10, 30), title=None):
+    """The scoring picture for several policies: each ranking's extra buyers against sending the SMS at random.
+
+    The grey line repeats CausalPFN Original, so a panel also shows where the policy is ahead of the baseline.
+    Every curve ends at the same point, because a 100% campaign contacts everyone whatever the ranking.
+    """
+    baseline, chance, curves = _scoring_curves(reach, policies)
+    qini = scoring_qini(reach, policies)
+    share = np.r_[0, baseline.index]
+    rows = (len(policies) + columns - 1) // columns
+    fig, axes = plt.subplots(rows, columns, figsize=(5.7 * columns, 3.7 * rows + 0.6), sharex=True, sharey=True,
+                             layout="constrained", squeeze=False)
+    for ax, (host, configuration) in zip(axes.flat, policies, strict=False):
+        buyers, yields = curves[(host, configuration)]
+        color = STYLES[host][0]
+        if (host, configuration) != BASELINE:
+            ax.plot(share, np.r_[0, baseline.baseline_buyers], color="#9aa5b1", linewidth=1.1)
+        ax.fill_between(share, np.r_[0, chance], np.r_[0, buyers], color=color, alpha=0.13)
+        ax.plot(share, np.r_[0, buyers], color=color, linewidth=1.9)
+        ax.plot(share, np.r_[0, chance], "--", color="#58697b", linewidth=1.1)
+        for position in reaches:
+            ax.scatter(position, buyers[position], color=color, s=28, zorder=3, edgecolors="white", linewidths=0.6)
+            ax.annotate(f"Top {position}%: {yields[position]:.0f} per 1,000 SMS", (position, buyers[position]),
+                        xytext=(9, -15), textcoords="offset points", fontsize=7.5, color="#273746", zorder=4,
+                        bbox={"boxstyle": "round,pad=0.15", "facecolor": "white", "edgecolor": "none", "alpha": 0.8})
+        if configuration in ADDITION_NAMES:
+            name = f"{host} + {configuration}"
+        elif host == LLM_HOST:
+            name = f"{host} {configuration[:1].lower()}{configuration[1:]}"
+        else:
+            name = _policy_label(host, configuration)
+        ax.set_title(f"{name} · Qini {qini[(host, configuration)]:.2f}", loc="left", fontsize=10, color=color,
+                     weight="bold")
+        ax.set(xlim=(0, 100), ylim=(0, None))
+        ax.grid(alpha=0.15)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.tick_params(labelbottom=True)
+        ax.set_xlabel("Share of customers sent an SMS (%)", fontsize=8.5)
+    for ax in axes.flat[len(policies):]:
+        ax.set_visible(False)
+    handles = [
+        Line2D([], [], color="#4e6273", linewidth=1.9, label="SMS sent in the ranking's order"),
+        Line2D([], [], color="#9aa5b1", linewidth=1.1, label="CausalPFN Original, for reference"),
+        Line2D([], [], color="#58697b", linewidth=1.1, linestyle="--", label="SMS sent to customers at random"),
+        Line2D([], [], color="#4e6273", linewidth=7, alpha=0.2, label="Gap to random · its mean is the Qini"),
+    ]
+    fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False, fontsize=8.5)
+    fig.supylabel("Extra buyers per 1,000 customers", fontsize=9)
+    fig.suptitle(title or "How each ranking scores on the 40,008 test customers", fontsize=11)
+    return fig
+
+
 # The CUPED check: every gain again on a purchase outcome with its predictable part removed.
 CUPED_MEASURES = ("qini", "yield_10")
 PUBLISHED_COLOR = "#8b98a5"
