@@ -4,7 +4,7 @@
 
 | File | What it covers |
 |---|---|
-| [README.md](README.md) | This overview: goal, research gaps, lineup, order, owners, open questions |
+| [README.md](README.md) | This overview: goal, research gaps, lineup, order, open questions |
 | [models.md](models.md) | Model 1 changes, Models 2–4, the stretch model, robustness rules |
 | [application.md](application.md) | The application: web app, AI assistant (agent + RAG), how it connects to the pipeline |
 
@@ -64,20 +64,7 @@ RAG and the agent are **not** used to improve scores. They belong to the applica
 7. **Second dataset** (Hillstrom or Criteo) for the robustness check, run on Model 1 and the best of Models 2–4.
 8. **Stretch:** CausalPFN-FT.
 
-## 6. Owners
-
-| Work | Owner | Partner |
-|---|---|---|
-| Model 1 changes, Model 2 | Jim | Yashashree |
-| Model 3 (SeqUplift) | Jim | Prathamesh |
-| Model 4 (TextUplift) | Ameya | Jim |
-| Gold features into the models | Prathamesh | Yashashree |
-| Live and batch scoring service | Tejas | Prathamesh |
-| Application and assistant | Yashashree | Tejas |
-| Second dataset | Ameya | Yashashree |
-| Final report | Yashashree | Everyone |
-
-## 7. Repository structure
+## 6. Repository structure
 
 The Semester 1 study stays in `experiments/retailhero_abcd/` as the archive.
 
@@ -102,7 +89,7 @@ eval/                unchanged: the shared harness
 
 `models/common/dr.py` is extracted from `dr_fit` in `experiments/retailhero_abcd/tabular.py`, so every model shares one implementation. The kickoff scaffold `models/m1/` can be archived.
 
-## 8. Open questions
+## 7. Open questions
 
 **Models:**
 1. Does `TabPFNRegressor` work as Model 1's final stage at our context sizes? Should both final stages be reported?
