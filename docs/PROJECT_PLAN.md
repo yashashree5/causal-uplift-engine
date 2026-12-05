@@ -1,184 +1,164 @@
 # Project Plan: Causal Uplift Engine
 
-**Team:** 5 members · **Tracking:** Linear (team key `CUE`) + GitHub · **Status:** Semester 1 kickoff
+**Team:** 5 members · **Tracking:** Linear (team key `TEA`) + GitHub · **Status:** Semester 1 complete, Semester 2 planning
 
-This is the document every team member should read first. It explains what we are building, why, who owns what, and how we avoid getting stuck.
+Read this first. It says what we are building, what Semester 1 found, and what Semester 2 will do.
+
+> **This plan replaces the Semester 1 kickoff plan.** That plan targeted Hillstrom and Criteo with a retrieval transformer as Model 1. During Semester 1 we moved to the **X5 RetailHero** SMS experiment, and Model 1 became **TabPFN in a doubly robust learner**. The kickoff version is in git history (`git show 3907cff:docs/PROJECT_PLAN.md`).
 
 ---
 
 ## 1. The project in one paragraph
 
-Marketing teams send ads and emails to millions of customers, but many of those customers would have bought anyway. **Uplift models** estimate, for each customer, how much a campaign actually changes their behavior, so the company can target only the people it persuades. We reproduce a recent state-of-the-art uplift model, **CausalPFN (NeurIPS 2025)**, on two real randomized marketing experiments (**Hillstrom** and **Criteo**). We then build our own transformer that fixes CausalPFN's main weakness: it gets *worse* on large campaigns, which are exactly the ones industry cares about.
+A retailer can send a promotional SMS to only some of its customers. The customers worth contacting are the ones the SMS **persuades**: they buy because of it and would not have bought otherwise. That change in purchase probability is a customer's **uplift**. An uplift model ranks customers from most to least persuadable, and the campaign contacts the top of the ranking. We use **CausalPFN** (NeurIPS 2025), a pretrained causal transformer, as the baseline, and build models that rank customers better on a real randomized SMS experiment. We also build the data system that would run this in production: batch features, a streaming path for live features, and one evaluation harness that scores every model the same way.
 
-## 2. Problem statement
+## 2. Architecture
 
-CausalPFN is a pretrained transformer. It reads rows from a past experiment ("context") and predicts each new customer's uplift without any training. It can only read about 50,000 rows at once. On larger tables it has to pick a subset of rows to read, and its authors report that performance drops on the full Criteo table (paper Table 7, Appendix D.6). They suspect this row-selection step is the cause and list scaling as open future work.
+![Semester 1 architecture](architecture_x5_semester1.png)
 
-**Our question:** can a transformer that is *trained* on the full campaign, and that reads the most similar treated and untreated customers for each prediction, remove this drop?
+Source: [architecture_x5_semester1.svg](architecture_x5_semester1.svg).
 
-## 3. Scope
+| Layer | What it does | Code |
+|---|---|---|
+| Ingestion | Download the five X5 tables from Hugging Face at a pinned revision, verify SHA-256, write MD5 manifests, draw the 1% client sample | `ingestion/` |
+| EDA | Full-data exploration and the generated findings report (12 proposed cleaning decisions) | `eda/` |
+| Batch pipeline | Airflow DAG `x5_batch_pipeline`: raw → bronze (typed Parquet) → silver (one row per transaction) → gold (36 client features, sequences, summaries, labels and folds) → quality checks | `dags/`, `features/`, `quality/` |
+| Streaming | Replay producer → Pub/Sub `x5-transactions` → raw sink (JSONL to GCS) and consumer (Redis → hourly feature snapshots) → check that live features equal gold features. **Verified:** 20,993 replayed events for 1,000 clients through the live topic; 36,000 feature cells, 0 mismatches against gold (TEA-27) | `streaming/` |
+| Infrastructure | **Live** on GCP (us-west1, free tier): one bucket with the raw, raw_sample, raw/stream, bronze, silver, gold, online and results layers; topics `x5-transactions` and `x5-transactions-dlq`; subscriptions `x5-raw-sink` and `x5-features`; three least-privilege service accounts (`x5-ingestion`, `x5-pipeline`, `x5-readonly`). No VM yet, so Airflow runs locally in Docker Compose | `infra/` |
+| Models | The held-out study: CausalPFN, TabPFN, PTONet, CHAUN, KANITE, X and DA Learners, feature blocks A and C | `experiments/retailhero_abcd/` |
+| Evaluation | One predictions table per model → Qini, AUUC, extra buyers per 1,000 SMS, paired bootstrap | `eval/` |
+| Reports | Published tables, figures and notebooks | `reports/`, `notebooks/` |
+
+**Known gap.** The Semester 1 study reads the raw CSVs directly and uses a March 19, 2019 cutoff. The gold features from the batch pipeline are not yet wired into any model, and the pipeline's `campaign.cutoff` is still unset. Closing this gap is Semester 2 work (Section 6).
+
+## 3. Dataset: X5 RetailHero
+
+| Table | Rows | Notes |
+|---|---:|---|
+| `purchases` | 45,786,568 | Product-level rows; 117 days of history |
+| `clients` | 400,162 | Age, gender, loyalty dates |
+| `uplift_train` | 200,039 | `treatment_flg` (SMS sent) and `target` (purchased) |
+| `uplift_test` | 200,123 | No labels; not used for scoring |
+| `products` | 43,038 | Product attributes |
+
+- **Source:** Hugging Face `dllllb/retailhero-uplift`, pinned revision `7744156a`. Details are in [README_X5.md](../README_X5.md).
+- **The SMS was randomized:** 49.98% treated. The average uplift is +3.32 pp (95% CI +2.90 to +3.75 pp).
+- **The campaign date is not published.** See open decision 1 in Section 9.
+
+## 4. Semester 1 design and results
+
+### Customer splits
+
+| Customers | Count | Role |
+|---|---:|---|
+| Reserved | 8,192 | Train the Qwen3 8B adapter behind feature C. Never scored |
+| Out of fold | 131,835 | Five folds: a model is fitted on four and ranks the fifth |
+| Test | 40,008 | Held back. Claims were registered before any test outcome was read |
+| All | 171,843 | Out of fold and test together (added after the test results were known) |
+
+Every model receives the same six pre-SMS loyalty fields. Feature block **A** adds 16 purchase-history features from a small transformer trained on baskets. Block **C** adds one Qwen3 8B LoRA uplift score. **AC** adds both.
+
+### Results (Qini on all 171,843 customers)
+
+| Model | Qini | Gain over CausalPFN (95% interval) |
+|---|---:|---:|
+| **Baseline:** CausalPFN | 2.36 | — |
+| **Model 1:** TabPFN in a doubly robust learner | 4.31 | **+1.95** (+0.70 to +3.19) |
+| X Learner, default random forests | 3.85 | +1.49 (+0.09 to +2.82) |
+| PTONet | 3.42 | +1.06 (−0.42 to +2.41) |
+
+- **TabPFN is our strongest model.** All ten of its seeds were ahead of the baseline on test.
+- **Neither A nor C measurably helped** CausalPFN, PTONet or TabPFN.
+- **PTONet's out-of-fold lead did not hold on test.** Its registered claim was not confirmed.
+
+### Weaknesses Semester 2 must address
+
+1. **TabPFN was chosen after the test results were known.** Its result describes what happened and is not a confirmed finding.
+2. **A simple baseline is close.** TabPFN minus X Learner is +0.46 (−0.59 to +1.56).
+3. **The test set is small.** A single comparison needed a gain of about 3.4 to 3.6 Qini for 80% power.
+4. **Everything is on one dataset.**
+
+Full results: [Semester 1 presentation](../reports/semester-1-presentation.md) · [Semester 1 summary](../reports/semester-1-summary.md) · [Full report](../reports/README.md).
+
+## 5. Scope
 
 | Semester | Deliverables |
 |---|---|
-| **Semester 1 (now)** | Data collection, Snowflake warehouse, automated pipeline, CausalPFN reproduction, **Model 1** |
-| Semester 2 | Models 2, 3, 4 (Section 6) and the final report |
+| **Semester 1 (done)** | X5 ingestion and EDA, batch and streaming pipelines, evaluation harness, CausalPFN baseline, TabPFN as Model 1, feature blocks A and C, report and presentation |
+| **Semester 2 (now)** | The five workstreams in Section 6 and the final report |
 
-## 4. Datasets
+## 6. Semester 2 workstreams
 
-| Dataset | Size | Treatment | Outcome | Our use |
-|---|---|---|---|---|
-| **Hillstrom** (MineThatData, 2008) | 64,000 customers, 8 fields, 3 arms (men's email, women's email, no email) | Email | Site visit in 2 weeks | Small-data test; reproduction |
-| **Criteo Uplift** (Criteo AI Lab) | 10% sample used by the paper (~2.5M rows per paper; record the exact count), 12 anonymized features | Eligible for ads (85% treated) | Visit (also conversion, exposure) | Large-data test; Model 1's main target |
+Ordered by priority. Workstream 1 comes first because every later result depends on it.
 
-Both are loaded with `scikit-uplift` (`fetch_hillstrom`, `fetch_criteo(percent10=True)`), exactly as the authors do.
-
-**License note:** Criteo is CC BY-NC-SA 4.0 (non-commercial). Do not commit data to GitHub. Data lives in Snowflake and on the college storage only.
-
-## 5. Baseline: CausalPFN reproduction
-
-- Paper: Balazadeh et al., *CausalPFN: Amortized Causal Effect Estimation via In-Context Learning*, NeurIPS 2025. https://arxiv.org/abs/2506.07918
-- Code: https://github.com/vdblm/CausalPFN (pinned as submodule `third_party/CausalPFN` at commit `7da4afa`, the version closest to the paper; see `baseline/README.md`)
-- Protocol: 5-fold honest splitting, seed `82718`, normalized Qini score, comparison methods X/S/T/DA-Learner (EconML).
-
-### Numbers we must reproduce
-
-Normalized Qini: higher is better, and the best method in each column = 1.000.
-
-| Paper table | Setting | CausalPFN | Best method |
+| # | Workstream | Why | Done when |
 |---|---|---|---|
-| Table 2 | Hillstrom arm 1, full 64k | 0.992 | S-Learner 1.000 |
-| Table 2 | Hillstrom arm 2, full 64k | 0.968 | S-Learner 1.000 |
-| Table 2 | Criteo, 50k stratified subsample | 0.859 | X-Learner 1.000 |
-| Table 7 | Criteo, full table | 0.939 | S-Learner 1.000 |
+| 1 | **Register the TabPFN claim, then test it on fresh customers** | Fixes weakness 1 | A dated, committed registration (hypothesis, metric, expected gain, customers, analysis) exists before any new outcome is read, and the test result is published whether or not it confirms the claim |
+| 2 | **Add a second dataset** (Hillstrom or Criteo) | Fixes weakness 4 and adds statistical power | The dataset runs through ingestion, the eval harness and at least CausalPFN, TabPFN and X Learner |
+| 3 | **Train the purchase-history encoder on the SMS response** | The Semester 1 encoder predicted next-basket spend, not the SMS response | Block A is rebuilt with an uplift-aware objective and compared with A under the same registered procedure |
+| 4 | **Wire the gold features into the models** | Closes the gap in Section 2 | Models read `gold/client_features` at an agreed cutoff, and the six-field results reproduce within their intervals |
+| 5 | **Score customers from the live features** | Turns the study into a working engine | The streaming consumer's snapshot feeds the chosen model, and its scores match the batch scores for the same clients |
 
-**Pass rule:** within ±0.05 of the paper (confirm tolerance with the instructor). Report raw and normalized Qini.
+### Rules that carry over from Semester 1
 
-**Known traps:**
-1. **Arm labels:** the paper text calls Hill(1) the men's email, but the code sets Hill(1) = women's email. Always report by arm name.
-2. **Normalization:** normalized scores depend on the best baseline in each column. Different EconML versions can shift CausalPFN's normalized score. Use the authors' pinned environment (`env_reproduce.yaml`).
-3. **Preprocessing:** use the authors' exact code first. No "improvements" until the reproduction passes.
-4. **GPU memory:** the paper uses a 50k-row context. Test on the college GPU first (milestone M0).
+- **Register before testing.** Write any claim about held-out customers in the repo before reading their outcomes.
+- **One scorer.** Every model writes the predictions table in [eval/README.md](../eval/README.md), and only `eval/harness.py` turns it into metrics.
+- **Seeds.** Trained models use the same ten seeds, and ranks are averaged. Report single-seed results too.
+- **Report what failed.** A claim that is not confirmed is published like one that is.
 
-## 6. Our models
+## 7. Tech stack
 
-All four are new models we train. M1–M3 share one transformer backbone, so M2 and M3 extend M1 instead of starting from scratch.
-
-| Model | Type | Data | Fixes (paper limitation) | When |
-|---|---|---|---|---|
-| **M1: Retrieval uplift transformer** | New transformer | Criteo, Hillstrom | Drop on large tables (iii) | **Semester 1** |
-| M2: Multi-campaign transformer | M1 + treatment embeddings | Hillstrom (3 arms) | Binary treatment only (iv) | Semester 2 |
-| M3: Exposure-aware transformer | M1 + exposure head | Criteo | Assigned ≠ actually shown the ad (v) | Semester 2 |
-| M4: Fine-tuned campaign LLM | LLM + LoRA | Hillstrom | Predict response to a campaign described in text, including unseen ones | Semester 2 |
-
-### 6.1 Model 1 in detail (this semester)
-
-```
-customer features ──► feature tokens ──► Transformer encoder (3 layers) ──► customer vector
-                                                                             │
-   32–64 most similar TREATED customers (vector + outcome) ─► attention ─► P(visit | ad)
-   32–64 most similar CONTROL customers (vector + outcome) ─► attention ─► P(visit | no ad)
-                                                                             │
-                                                uplift = P(visit | ad) − P(visit | no ad)
-```
-
-| Part | Decision |
+| Layer | Tool |
 |---|---|
-| Stage A (M1a) | Encoder + two outcome heads, no retrieval. This is the guaranteed fallback result |
-| Stage B (M1b) | Add attention over retrieved treated and control neighbors |
-| Loss | Binary cross-entropy on the observed arm only; control examples weighted up (Criteo is 85% treated) |
-| Leakage rule | A customer never retrieves itself or any test-fold customer. Enforced by a unit test |
-| Retrieval | Start with scaled raw features; later refresh using the encoder's own vectors every few epochs |
-| Model selection | Early stopping on **validation Qini**, not loss |
-| Tuning | ~20 Optuna trials on a 500k-row Criteo subset |
-| Final runs | 5 folds × 3 seeds, same folds as the paper |
-| Tracking | Weights & Biases; every run logs the data snapshot version and git commit |
+| Data source | Hugging Face (pinned revision, SHA-256 checked) |
+| Storage | GCS bucket with one prefix per layer (raw to results), Parquet, a local data root (`X5_DATA_ROOT`, `data/x5` by default) for development, DuckDB for EDA |
+| Orchestration | Airflow in Docker Compose (local; a Compute Engine VM is planned but not created) |
+| Streaming | Pub/Sub (emulator for local runs), Redis |
+| Models | PyTorch, CausalPFN, TabPFN, EconML learners, Qwen3 8B with LoRA |
+| Compute | Rented GPU (TabPFN fits used an A100 80 GB) and the college GPU |
+| CI | GitHub Actions: lint and tests |
+| Tracking | Linear (team `TEA`) + GitHub |
 
-**M1 is compared against:** CausalPFN full-table (0.939), S-Learner (best, 1.000), CausalPFN 50k (0.859), and M1a vs. M1b (does retrieval help?).
+The GCP setup stays inside the free tier. Add the budget alert before creating any VM, and stop a VM whenever it is idle.
 
-**If M1b does not beat the baseline:** we report M1a and M1b against CausalPFN. That is still a trained model and a clear answer to the authors' open question.
-
-## 7. Architecture and tech stack
-
-```
-                 GitHub Actions (push to main / manual run)
-                                   │
-  ┌──────────┐   ┌──────────────┐  │  ┌──────────────────────────┐   ┌────────────────────┐
-  │ EXTRACT  │──►│ LOAD         │──┼─►│ TRANSFORM (dbt)          │──►│ EXPORT             │
-  │ sklift → │   │ PUT + COPY   │  │  │ RAW → STAGING →          │   │ validated tables → │
-  │ Parquet  │   │ into         │  │  │ VALIDATED → ANALYTICS    │   │ Parquet, ordered   │
-  │ + MD5    │   │ Snowflake RAW│  │  │ + dbt tests              │   │ by row_id          │
-  └──────────┘   └──────────────┘  │  └──────────────────────────┘   └─────────┬──────────┘
-                                   │                                           │
-                         College GPU server                                    ▼
-  ┌──────────────────────┐   ┌──────────────────────┐   ┌──────────────────────────────┐
-  │ PREPARE              │──►│ BASELINE / M1 TRAIN  │──►│ EVALUATE                     │
-  │ authors' preprocess  │   │ CausalPFN, learners, │   │ Qini, normalization,         │
-  │ + folds + equality   │   │ M1a, M1b             │   │ bootstrap → results back     │
-  │ check + neighbors    │   │ (W&B tracking)       │   │ to Snowflake ANALYTICS       │
-  └──────────────────────┘   └──────────────────────┘   └──────────────────────────────┘
-```
-
-| Layer | Tool | Cost |
-|---|---|---|
-| Warehouse | **Snowflake** (X-Small warehouse, auto-suspend 60s) | Trial: $400 credits / 30 days. Ask about the Snowflake student program (reported 120-day accounts) |
-| Transforms + data tests | dbt-core with `dbt-snowflake` (and `dbt-duckdb` as a fallback) | Free |
-| Orchestration | GitHub Actions | Free tier (2,000 min/month private; more with GitHub Education) |
-| Training | College GPU | Free |
-| Experiment tracking | Weights & Biases (academic) | Free |
-| Project management | Linear + GitHub integration | Free tier |
-
-**Why `row_id` matters:** the authors' folds depend on row order. Extract assigns a `row_id` (original row position), and every export is sorted by it. Otherwise our folds won't match theirs and the reproduction fails.
-
-**Snowflake trial risk:** if the trial ends mid-semester, the account is suspended. Mitigation: raw Parquet and snapshots are also kept on college storage, and every dbt model is portable SQL so we can switch the dbt target to DuckDB in one config change.
+**Local environment tip:** if imports hang, check whether macOS/iCloud has evicted files from `.venv` (they show as "dataless"). Keep the virtual environment outside iCloud-synced folders, for example `~/.venvs/causal-uplift-engine`.
 
 ## 8. Team roles
 
-Full task lists, handoffs, and backups for each person: [WORK_DIVISION.md](WORK_DIVISION.md).
+Semester 1 owners are taken from the merged work. Semester 2 assignments are a **proposal** for the team to confirm. Details: [WORK_DIVISION.md](WORK_DIVISION.md).
 
-| # | Role | Name | Main responsibility |
-|---|---|---|---|
-| 1 | **Data engineer (lead)** | Yashashree | Repo + Linear setup, extract and load, Snowflake, GitHub Actions, neighbor lists |
-| 2 | Analytics engineer | _TBD_ | dbt models, data tests, randomization check, exports |
-| 3 | Baseline engineer | _TBD_ | Model-ready data with the authors' preprocessing, CausalPFN reproduction |
-| 4 | Model engineer | _TBD_ | Model 1 (M1a, M1b), training, tuning |
-| 5 | Evaluation lead | _TBD_ | Metrics, X/S/T/DA learners, leakage test, results, report |
-
-## 9. Milestones and checks
-
-Milestones match Linear. Each one has a check; if the check fails, follow the fallback before moving on.
-
-| Milestone | Done when | If it fails |
+| Name | Semester 1 | Proposed Semester 2 |
 |---|---|---|
-| **M0: Setup** | Everyone can clone, install, connect to Snowflake, and run a GPU job. The college GPU runs CausalPFN with a large context | Ask for a larger GPU, or agree a smaller-context protocol with the instructor |
-| **M1: Data pipeline** | One GitHub Actions run loads both datasets into Snowflake and all dbt tests pass | Run dbt on the DuckDB target while fixing Snowflake |
-| **M2: Model-ready data** | Our arrays are identical to the authors'; folds and neighbor lists exported | Stop and fix preprocessing first |
-| **M3: Baseline reproduced** | Table 2 within tolerance; Table 7 Criteo drop reproduced | Check package versions and arm labels; use a 500k-row Criteo version to show the trend |
-| **M4: Model 1a** | M1a trains on all folds and is evaluated | Simplify the model until it fits a small sample, then scale up |
-| **M5: Model 1b** | Retrieval model trained, tuned, and evaluated with 3 seeds | Report M1a as the semester result |
-| **M6: Report** | Results tables, write-up, Semester 2 proposal for M2–M4 | — |
+| Yashashree | Lead; repo, Linear, eval harness, architecture, presentation | Lead; second dataset (2); gold-to-model wiring (4) with Prathamesh |
+| Ameya | Download, raw landing, 1% sample, EDA and findings, replay producer | Ingestion and EDA for the second dataset (2) |
+| Tejas | GCP, Pub/Sub, Airflow, bronze, raw sink, streaming consumer, consistency check | Live scoring (5) |
+| Prathamesh | Silver and gold feature library, labels and folds | Gold-to-model wiring (4); features for the second dataset |
+| Jim | Held-out study, all models, reports | Registration and fresh test of TabPFN (1); SMS-trained encoder (3) |
+
+## 9. Open decisions
+
+1. **Campaign date.** Needed for the leakage check and the gold features. The study uses a March 19, 2019 cutoff; the pipeline's `campaign.cutoff` is unset. Decide one cutoff for both.
+2. **Points-spent sign.** The gold features use absolute values. Confirm this as the contract.
+3. **`items.amount` in the event stream.** Assumed to be `trn_sum_from_iss`; not verified.
+4. **Fresh customers for workstream 1.** `uplift_test` has no labels, so the fresh test needs a different source: customers never used in Semester 1, or a second dataset. Decide before registering.
+5. **Second dataset.** Hillstrom (small, three arms) or Criteo (large, ad exposure). Criteo is CC BY-NC-SA 4.0: never commit its data.
+6. **Compute budget.** Who pays for rented GPU time in Semester 2.
+7. **Message ordering on `x5-features`.** With ordering on, about 1,600 events stalled or went to the dead-letter topic under a burst. The cause was a silent-nack bug, now fixed: transient failures are left unacked. The TEA-27 evidence run used a temporary non-ordered subscription. The feature library sorts by `tx_ts`, so correctness does not depend on ordering; it is a delivery setting. Decide whether to keep ordering on.
 
 ## 10. Risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Snowflake trial expires | Warehouse unavailable | College storage copies + DuckDB fallback target |
-| Reproduction off by more than tolerance | Weak baseline | Pinned environment, raw + normalized scores, check at M3 |
-| GPU memory too small for 50k context | Can't match paper settings | Test at M0 |
-| Leakage in retrieval | Falsely good M1 scores | Unit test, plus a review by Person 5 |
-| Tree models beat M1 | Weaker headline | M1a vs. M1b and M1 vs. CausalPFN are still valid findings |
-| Novelty overlap with new papers | Weaker contribution | Literature search before each deliverable |
+| The registered TabPFN claim is not confirmed | Weaker headline | Publish it anyway; the registration is what makes the result credible |
+| Fresh labelled X5 customers are too few | Underpowered test | Do the power calculation before registering; add the second dataset |
+| GCP credits run out | Pipeline and streaming stop | Free tier only, budget alert, no VM yet; everything also runs locally with the Pub/Sub emulator |
+| GPU memory | TabPFN fits with A ran out of memory on 16 GB | Plan rented A100 time; use `--seeds 1` for checks |
+| Gold features change model results | Semester 1 numbers no longer reproduce | Reproduce the six-field results from gold before changing anything else |
 
 ## 11. How we work
 
 Read [CONTRIBUTING.md](../CONTRIBUTING.md). In short:
-- Every piece of work starts as a Linear issue.
-- Branch names come from Linear ("Copy git branch name"), e.g. `yashashree/cue-12-extract-hillstrom`.
-- PR titles include the issue ID, and the description says `Fixes CUE-12`, so Linear closes the issue on merge.
+- Every piece of work starts as a Linear issue with a `TEA-<number>` ID.
+- Branch names come from Linear ("Copy git branch name").
+- PR titles include the issue ID, and the description says `Fixes TEA-12`.
 - No direct pushes to `main`. One reviewer per PR. CI must pass.
-
-## 12. Open questions for the team
-
-1. Submission deadlines.
-2. College GPU model and memory, and how jobs are submitted (SLURM or direct).
-3. Snowflake: 30-day trial or student account? Who owns the account?
-4. Instructor confirmation that a trained transformer evaluated against the reproduced CausalPFN counts as "our model."

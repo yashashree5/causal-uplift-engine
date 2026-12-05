@@ -1,85 +1,73 @@
-# Linear Backlog: Semester 1
+# Linear Backlog: Semester 2
 
-Create these in Linear under team **CUE**, project **Causal Uplift Engine: Semester 1**. Each heading is a Linear **milestone**; each row is an **issue**. Estimates are in points (1 = half a day, 2 = a day, 3 = two to three days, 5 = about a week).
+Create these in Linear under team **TEA**, project **Causal Uplift Engine: Semester 2**. Each heading is a Linear **milestone**; each row is an **issue**. Linear assigns the `TEA-<number>` IDs when the issues are created. Estimates are in points (1 = half a day, 2 = a day, 3 = two to three days, 5 = about a week).
 
-Labels to create: `data`, `warehouse`, `pipeline`, `baseline`, `model`, `eval`, `infra`, `docs`.
+Labels: `data`, `pipeline`, `streaming`, `model`, `eval`, `infra`, `docs`.
 
-Owner numbers refer to roles in [WORK_DIVISION.md](WORK_DIVISION.md).
+Owners and workstreams are in [WORK_DIVISION.md](WORK_DIVISION.md). Semester 1 work (TEA-2 to TEA-35) is done and is not repeated here.
 
-## M0: Setup
+## S0: Decisions (first week)
 
-| Issue | Owner | Labels | Est. | Done when |
-|---|---|---|---|---|
-| Connect Linear to GitHub (GitHub integration, branch-name format, auto-close on merge) | 1 | infra | 1 | A test PR with `Fixes CUE-x` moves the issue to Done on merge |
-| Protect `main` (PR required, 1 review, CI must pass) | 1 | infra | 1 | Direct push to `main` is rejected |
-| Create Snowflake account, database, warehouse, roles (`warehouse/snowflake_setup.sql`) | 1 | warehouse | 2 | Every member can log in and query `CAUSAL_UPLIFT.RAW` |
-| Create Snowflake service user with key-pair auth for GitHub Actions | 1 | warehouse, infra | 1 | Key stored as GitHub secret; CI connects |
-| Local environment: `pip install -e ".[dev]"` works on every laptop | 5 | infra | 1 | Each member posts `pytest` output |
-| College GPU access: run CausalPFN README example with a large context | 3 | infra, baseline | 2 | GPU model, memory, and max working context recorded in Linear |
-| Weights & Biases team project | 5 | infra | 1 | Test run visible to all |
-
-## M1: Data pipeline
+These block later milestones. Each issue is done when the decision is written into [PROJECT_PLAN.md](PROJECT_PLAN.md) Section 9.
 
 | Issue | Owner | Labels | Est. | Done when |
 |---|---|---|---|---|
-| `pipeline/extract.py`: download Hillstrom + Criteo, add `row_id`, write Parquet + MD5 manifest | 1 | data, pipeline | 3 | Hillstrom has 64,000 rows; Criteo row count recorded |
-| `pipeline/load_snowflake.py`: PUT + COPY Parquet into `RAW` | 1 | warehouse, pipeline | 3 | Re-running replaces tables without duplicates |
-| dbt project setup (`dbt-snowflake` + `dbt-duckdb` targets) | 2 | warehouse | 2 | `dbt debug` passes on both targets |
-| dbt staging models `stg_hillstrom`, `stg_criteo` | 2 | warehouse | 2 | Types and names per `DATA_CONTRACTS.md` |
-| dbt tests: not null, accepted values, row counts, outcome-rate ranges | 2 | warehouse | 2 | `dbt test` passes |
-| Randomization check model (standardized mean difference by feature) | 2 | warehouse, eval | 2 | All SMD < 0.05, results table in `ANALYTICS` |
-| `pipeline/export.py`: validated tables to Parquet sorted by `row_id` | 2 | pipeline | 2 | Exported row order equals extract order |
-| GitHub Actions `pipeline.yml`: extract → load → dbt build → export | 1 | pipeline, infra | 3 | One manual run completes green |
+| Confirm Semester 2 owners and partners | Yashashree | docs | 1 | WORK_DIVISION.md no longer says "proposal" |
+| Decide the campaign cutoff for pipeline and models | Prathamesh | data | 1 | `campaign.cutoff` is set in `configs/x5/x5.yaml` |
+| Decide the source of fresh customers for the TabPFN test | Jim | eval | 2 | Source and customer count are recorded |
+| Choose the second dataset (Hillstrom or Criteo) | Yashashree | data | 1 | Choice and license notes are recorded |
+| Confirm points-spent sign and `items.amount` | Tejas | data, streaming | 1 | Both decisions are recorded and the code matches |
+| Decide message ordering on the `x5-features` subscription | Tejas | streaming, infra | 1 | Setting recorded; a burst replay on the chosen setting sends nothing to the dead-letter topic |
+| Agree the GPU budget and add the GCP budget alert | Yashashree, Tejas | infra | 1 | Budget recorded; alert active on the GCP project |
 
-## M2: Model-ready data
-
-| Issue | Owner | Labels | Est. | Done when |
-|---|---|---|---|---|
-| Add CausalPFN repo at pinned commit under `third_party/` | 3 | baseline | 1 | `benchmarks` importable |
-| `pipeline/prepare.py`: authors' preprocessing + folds (seed 82718) | 3 | data, baseline | 3 | Snapshot written per `DATA_CONTRACTS.md` |
-| Equality test: our arrays == authors' arrays | 3 | baseline | 2 | `tests/test_equality.py` passes |
-| `pipeline/neighbors.py`: fold-aware neighbor lists (train fold only) | 1 | data, model | 3 | Lists saved for Hillstrom + Criteo |
-| Leakage test for neighbor lists | 5 | eval, model | 2 | Test fails on a deliberately leaky list, passes on real ones |
-
-## M3: Baseline reproduced
+## S1: Registered TabPFN test (workstream 1)
 
 | Issue | Owner | Labels | Est. | Done when |
 |---|---|---|---|---|
-| `eval/qini.py` port of authors' Qini (done in scaffold) + bootstrap CIs | 5 | eval | 2 | Matches authors' function on random inputs |
-| `eval/normalize.py`: per-column normalization as in paper | 5 | eval | 1 | Reproduces paper's normalization on toy table |
-| Run CausalPFN on Hillstrom (both arms) | 3 | baseline | 3 | Predictions saved in prediction format |
-| Run X/S/T/DA learners on Hillstrom | 5 | baseline | 2 | Predictions saved |
-| Run CausalPFN on Criteo 50k subsample | 3 | baseline | 3 | Predictions saved |
-| Run X/S/T/DA learners on Criteo 50k subsample | 5 | baseline | 2 | Predictions saved |
-| Run CausalPFN on full Criteo | 3 | baseline | 5 | Predictions saved (or 500k fallback documented) |
-| Run X/S/T/DA learners on full Criteo | 5 | baseline | 3 | Predictions saved |
-| Reproduction report: our numbers vs. paper Tables 2 and 7 | 5 | eval, docs | 2 | Table in `reports/`, within tolerance or gap explained |
+| Power calculation for the fresh customers | Jim | eval | 2 | Smallest detectable Qini gain at 80% power is recorded |
+| Write and commit the TabPFN registration | Jim | eval, docs | 2 | Registration is merged; its commit is older than any fresh fit |
+| Fit TabPFN, CausalPFN and X Learner on the fresh customers | Jim | model | 3 | Predictions saved in the harness format |
+| Score and publish the registered test | Yashashree | eval, docs | 2 | Result table in `reports/`, confirmed or not |
 
-## M4: Model 1a
+## S2: Gold features into the models (workstream 4)
 
 | Issue | Owner | Labels | Est. | Done when |
 |---|---|---|---|---|
-| Feature tokenizer + transformer encoder (`models/m1/encoder.py`) | 4 | model | 3 | Unit test on shapes passes |
-| Two-head outcome model + arm-weighted BCE loss | 4 | model | 2 | Overfits a 1k-row sample (sanity check) |
-| Training loop: checkpoints every epoch, resume, W&B logging | 4 | model, infra | 3 | Resumes after a killed job |
-| Early stopping on validation Qini | 4, 5 | model, eval | 2 | Best epoch chosen by Qini |
-| M1a on Hillstrom (5 folds) and Criteo (5 folds) | 4 | model | 3 | Predictions saved, evaluated |
+| Map the six study fields to gold columns | Prathamesh | data | 2 | Mapping documented in `features/DICTIONARY.md` |
+| Model input loader that reads `gold/client_features` and `gold/labels` | Prathamesh | data, model | 3 | Unit test on a gold fixture passes |
+| Reproduce the six-field CausalPFN and TabPFN results from gold | Jim | model, eval | 3 | Results match the published intervals or the difference is explained |
+| Add the model-input step to `x5_batch_pipeline` | Tejas | pipeline | 2 | DAG runs end to end with the new task |
 
-## M5: Model 1b
-
-| Issue | Owner | Labels | Est. | Done when |
-|---|---|---|---|---|
-| Neighbor attention module (treated and control separately) | 4 | model | 5 | Unit test + overfit sanity check |
-| Data loader that joins precomputed neighbors | 1, 4 | model, data | 3 | Throughput measured on GPU |
-| Learned retrieval refresh (rebuild neighbors from encoder vectors) | 4 | model | 3 | Refresh runs between epochs |
-| Optuna tuning on 500k Criteo subset (~20 trials) | 4 | model | 3 | Best config committed in `configs/m1.yaml` |
-| Final runs: 5 folds × 3 seeds, Criteo + Hillstrom | 4 | model | 5 | All predictions saved |
-| Comparison table: M1a, M1b, CausalPFN, learners | 5 | eval | 2 | Table + bootstrap CIs in `reports/` |
-
-## M6: Report
+## S3: Second dataset (workstream 2)
 
 | Issue | Owner | Labels | Est. | Done when |
 |---|---|---|---|---|
-| Results write-up and figures (Qini curves) | 5 | docs | 3 | Draft reviewed by team |
-| Pipeline and architecture write-up | 1, 2 | docs | 2 | Section merged |
-| Semester 2 proposal: M2, M3, M4 | All | docs | 3 | Submitted |
+| Download with pinned source, checksums and manifests | Ameya | data | 3 | Manifests written; row count recorded |
+| EDA and randomization check | Ameya | data, eval | 2 | Findings report generated |
+| Splits with the X5 design (out of fold, test, seed 82718) | Yashashree | data | 2 | Split file committed as a config or manifest |
+| Run CausalPFN, TabPFN and X Learner | Yashashree | model | 5 | Predictions saved in the harness format |
+| Score and publish the second-dataset results | Yashashree | eval, docs | 2 | Table with paired intervals in `reports/` |
+
+## S4: SMS-trained encoder (workstream 3)
+
+| Issue | Owner | Labels | Est. | Done when |
+|---|---|---|---|---|
+| Treatment-aware objective for the basket encoder | Jim | model | 5 | Overfits a 1,000-customer sample |
+| Rebuild block A with the new encoder | Jim | model, data | 3 | Features saved per fold, no evaluation customers in pretraining |
+| Compare new A with Semester 1 A | Jim | eval | 2 | Out-of-fold comparison table published |
+
+## S5: Live scoring (workstream 5)
+
+| Issue | Owner | Labels | Est. | Done when |
+|---|---|---|---|---|
+| Score clients from the consumer's feature snapshot | Tejas | streaming, model | 3 | Scores written per snapshot |
+| Live-versus-batch score consistency check | Tejas | streaming, eval | 2 | Check passes on a replay run |
+| Scoring step in Airflow and monitoring | Tejas | streaming, infra | 2 | Alert fires on a failed scoring run |
+
+## S6: Final report
+
+| Issue | Owner | Labels | Est. | Done when |
+|---|---|---|---|---|
+| Update the architecture diagram for Semester 2 | Yashashree | docs | 1 | Diagram matches the merged code |
+| Section per workstream | Each owner | docs | 2 | Section merged |
+| Assemble and check the final report and presentation | Yashashree | docs | 3 | Every number traced to a file in `reports/` |

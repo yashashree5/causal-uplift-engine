@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="1000" fill="#ffffff"/>
+
+  <text x="800" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">Causal Uplift Engine: Semester 1 Architecture (X5 RetailHero)</text>
+  <text x="800" y="68" text-anchor="middle" font-size="15" fill="#475569">Which customers does a promotional SMS persuade? Data → batch and streaming pipelines → CausalPFN baseline vs. TabPFN (Model 1) → shared evaluation</text>
+
+  <!-- 1 Data -->
+  <rect x="30" y="90" width="240" height="44" rx="8" fill="#0f766e"/>
+  <text x="150" y="118" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">1. Data</text>
+  <rect x="30" y="140" width="240" height="760" rx="8" fill="#f0fdfa" stroke="#0f766e"/>
+  <g text-anchor="middle" font-size="13" fill="#334155">
+    <rect x="45" y="160" width="210" height="96" rx="6" fill="#fff" stroke="#99f6e4"/>
+    <text x="150" y="188" font-size="15" font-weight="700" fill="#0f172a">X5 RetailHero</text>
+    <text x="150" y="212">Hugging Face, pinned revision</text>
+    <text x="150" y="232">every file SHA-256 verified</text>
+
+    <rect x="45" y="272" width="210" height="160" rx="6" fill="#fff" stroke="#99f6e4"/>
+    <text x="150" y="298" font-size="15" font-weight="700" fill="#0f172a">Five tables</text>
+    <text x="150" y="322">purchases · 45.8M rows</text>
+    <text x="150" y="344">clients · 400,162</text>
+    <text x="150" y="366">uplift_train · 200,039</text>
+    <text x="150" y="388">uplift_test · no labels</text>
+    <text x="150" y="410">products · 43,038</text>
+
+    <rect x="45" y="448" width="210" height="116" rx="6" fill="#fff" stroke="#99f6e4"/>
+    <text x="150" y="474" font-size="15" font-weight="700" fill="#0f172a">Randomized SMS</text>
+    <text x="150" y="498">49.98% of customers treated</text>
+    <text x="150" y="520">average uplift +3.32 pp</text>
+    <text x="150" y="542">(95% CI +2.90 to +3.75 pp)</text>
+
+    <rect x="45" y="580" width="210" height="116" rx="6" fill="#fff" stroke="#99f6e4"/>
+    <text x="150" y="606" font-size="15" font-weight="700" fill="#0f172a">Exploration</text>
+    <text x="150" y="630">1% client sample, seed 82718</text>
+    <text x="150" y="652">full-data EDA → 12 proposed</text>
+    <text x="150" y="674">cleaning decisions</text>
+
+    <rect x="45" y="712" width="210" height="120" rx="6" fill="#fffbeb" stroke="#d97706" stroke-dasharray="5 4"/>
+    <text x="150" y="738" font-size="14" font-weight="700" fill="#92400e">Open: campaign date</text>
+    <text x="150" y="762">not published; the study uses</text>
+    <text x="150" y="784">a March 19, 2019 cutoff, the</text>
+    <text x="150" y="806">pipeline's cutoff is still unset</text>
+  </g>
+
+  <!-- 2 Batch pipeline -->
+  <rect x="300" y="90" width="300" height="44" rx="8" fill="#1d4ed8"/>
+  <text x="450" y="118" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">2. Batch pipeline</text>
+  <rect x="300" y="140" width="300" height="372" rx="8" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="450" y="162" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">Airflow DAG · x5_batch_pipeline</text>
+  <g text-anchor="middle" font-size="12.5" fill="#334155">
+    <rect x="315" y="174" width="270" height="54" rx="6" fill="#fff" stroke="#bfdbfe"/>
+    <text x="450" y="196" font-size="14" font-weight="700" fill="#0f172a">Raw landing</text>
+    <text x="450" y="216">download + MD5 manifests</text>
+    <rect x="315" y="240" width="270" height="54" rx="6" fill="#fff" stroke="#bfdbfe"/>
+    <text x="450" y="262" font-size="14" font-weight="700" fill="#0f172a">Bronze</text>
+    <text x="450" y="282">typed Parquet + quality check</text>
+    <rect x="315" y="306" width="270" height="54" rx="6" fill="#fff" stroke="#bfdbfe"/>
+    <text x="450" y="328" font-size="14" font-weight="700" fill="#0f172a">Silver</text>
+    <text x="450" y="348">one row per transaction, EDA fixes</text>
+    <rect x="315" y="372" width="270" height="54" rx="6" fill="#fff" stroke="#bfdbfe"/>
+    <text x="450" y="394" font-size="14" font-weight="700" fill="#0f172a">Gold</text>
+    <text x="450" y="414">36 client features (v1) · labels + folds</text>
+    <rect x="315" y="438" width="270" height="54" rx="6" fill="#fff" stroke="#bfdbfe"/>
+    <text x="450" y="460" font-size="14" font-weight="700" fill="#0f172a">gold_quality → notify</text>
+    <text x="450" y="480">re-runs overwrite one version cleanly</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" marker-end="url(#a)">
+    <line x1="450" y1="228" x2="450" y2="239"/>
+    <line x1="450" y1="294" x2="450" y2="305"/>
+    <line x1="450" y1="360" x2="450" y2="371"/>
+    <line x1="450" y1="426" x2="450" y2="437"/>
+  </g>
+
+  <!-- 3 Streaming -->
+  <rect x="300" y="530" width="300" height="40" rx="8" fill="#7c3aed"/>
+  <text x="450" y="556" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">3. Streaming replay</text>
+  <rect x="300" y="576" width="300" height="324" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="450" y="598" text-anchor="middle" font-size="13" font-weight="700" fill="#7c3aed">live on GCP Pub/Sub · replayed purchases</text>
+  <g text-anchor="middle" font-size="12.5" fill="#334155">
+    <rect x="315" y="610" width="270" height="54" rx="6" fill="#fff" stroke="#ddd6fe"/>
+    <text x="450" y="632" font-size="14" font-weight="700" fill="#0f172a">Replay producer</text>
+    <text x="450" y="652">events in time order, faster clock</text>
+    <rect x="315" y="676" width="270" height="54" rx="6" fill="#fff" stroke="#ddd6fe"/>
+    <text x="450" y="698" font-size="14" font-weight="700" fill="#0f172a">Pub/Sub · x5-transactions</text>
+    <text x="450" y="718">dead-letter topic · ordering: open decision</text>
+    <rect x="315" y="742" width="130" height="64" rx="6" fill="#fff" stroke="#ddd6fe"/>
+    <text x="380" y="766" font-size="14" font-weight="700" fill="#0f172a">Raw sink</text>
+    <text x="380" y="786">JSONL → GCS</text>
+    <rect x="455" y="742" width="130" height="64" rx="6" fill="#fff" stroke="#ddd6fe"/>
+    <text x="520" y="766" font-size="14" font-weight="700" fill="#0f172a">Consumer</text>
+    <text x="520" y="786">Redis → hourly</text>
+    <text x="520" y="800" font-size="11.5">feature snapshots</text>
+    <rect x="315" y="822" width="270" height="62" rx="6" fill="#fff" stroke="#ddd6fe"/>
+    <text x="450" y="846" font-size="14" font-weight="700" fill="#0f172a">Consistency check vs. gold ✓</text>
+    <text x="450" y="866">1,000 clients, 36,000 cells: 0 mismatches</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none">
+    <line x1="450" y1="664" x2="450" y2="675"/>
+    <line x1="380" y1="730" x2="380" y2="741"/>
+    <line x1="520" y1="730" x2="520" y2="741"/>
+    <line x1="520" y1="806" x2="520" y2="821"/>
+  </g>
+
+  <!-- 4 Models -->
+  <rect x="630" y="90" width="300" height="44" rx="8" fill="#c2410c"/>
+  <text x="780" y="118" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">4. Models</text>
+  <rect x="630" y="140" width="300" height="760" rx="8" fill="#fff7ed" stroke="#c2410c"/>
+  <text x="780" y="162" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">every model gets the same six pre-SMS fields</text>
+  <g text-anchor="middle" font-size="13" fill="#334155">
+    <rect x="645" y="176" width="270" height="96" rx="6" fill="#fff" stroke="#fed7aa"/>
+    <text x="780" y="202" font-size="15" font-weight="700" fill="#0f172a">Baseline: CausalPFN</text>
+    <text x="780" y="226">NeurIPS 2025, pretrained on synthetic</text>
+    <text x="780" y="248">causal data, no training · 1 fit</text>
+
+    <rect x="645" y="288" width="270" height="118" rx="6" fill="#fff" stroke="#c2410c" stroke-width="2.5"/>
+    <text x="780" y="314" font-size="15" font-weight="700" fill="#0f172a">Model 1: TabPFN (DR learner)</text>
+    <text x="780" y="338">frozen TabPFN purchase models</text>
+    <text x="780" y="360">→ gradient-boosted ranker</text>
+    <text x="780" y="382">10 seeds, ranks averaged</text>
+
+    <rect x="645" y="422" width="270" height="96" rx="6" fill="#fff" stroke="#fed7aa"/>
+    <text x="780" y="448" font-size="15" font-weight="700" fill="#0f172a">Also compared</text>
+    <text x="780" y="472">PTONet · CHAUN · KANITE</text>
+    <text x="780" y="494">X Learner · DA Learner</text>
+
+    <rect x="645" y="534" width="270" height="140" rx="6" fill="#fff" stroke="#fed7aa"/>
+    <text x="780" y="560" font-size="15" font-weight="700" fill="#0f172a">Optional feature blocks</text>
+    <text x="780" y="584">A · 16 purchase-history features</text>
+    <text x="780" y="604" font-size="12">(small transformer on baskets)</text>
+    <text x="780" y="628">C · Qwen3 8B LoRA uplift score</text>
+    <text x="780" y="652">AC · both</text>
+
+    <rect x="645" y="690" width="270" height="112" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-dasharray="5 4"/>
+    <text x="780" y="716" font-size="14" font-weight="700" fill="#b91c1c">Gap: gold → models</text>
+    <text x="780" y="740">the study reads the raw CSVs;</text>
+    <text x="780" y="762">gold features are not yet</text>
+    <text x="780" y="784">wired into any model</text>
+
+    <text x="780" y="836" font-size="12">TabPFN fits: rented A100 80 GB,</text>
+    <text x="780" y="854" font-size="12">10 seeds in 1 h 28 min</text>
+  </g>
+
+  <!-- 5 Evaluation -->
+  <rect x="960" y="90" width="290" height="44" rx="8" fill="#15803d"/>
+  <text x="1105" y="118" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">5. Evaluation</text>
+  <rect x="960" y="140" width="290" height="760" rx="8" fill="#f0fdf4" stroke="#15803d"/>
+  <text x="1105" y="162" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">eval/harness.py · one scorer for every model</text>
+  <g text-anchor="middle" font-size="13" fill="#334155">
+    <rect x="975" y="176" width="260" height="150" rx="6" fill="#fff" stroke="#bbf7d0"/>
+    <text x="1105" y="202" font-size="15" font-weight="700" fill="#0f172a">Customer splits</text>
+    <text x="1105" y="226">8,192 reserved (LLM adapter)</text>
+    <text x="1105" y="248">131,835 out of fold, 5 folds</text>
+    <text x="1105" y="270">40,008 test: claims registered</text>
+    <text x="1105" y="292">before any test outcome</text>
+    <text x="1105" y="312">was read</text>
+
+    <rect x="975" y="342" width="260" height="96" rx="6" fill="#fff" stroke="#bbf7d0"/>
+    <text x="1105" y="368" font-size="15" font-weight="700" fill="#0f172a">Predictions table</text>
+    <text x="1105" y="392">client_id · fold · treatment</text>
+    <text x="1105" y="414">target · uplift</text>
+
+    <rect x="975" y="454" width="260" height="118" rx="6" fill="#fff" stroke="#bbf7d0"/>
+    <text x="1105" y="480" font-size="15" font-weight="700" fill="#0f172a">Metrics</text>
+    <text x="1105" y="504">Qini · AUUC</text>
+    <text x="1105" y="526">extra buyers per 1,000 SMS</text>
+    <text x="1105" y="548">at 10%, 20%, 30% reach</text>
+
+    <rect x="975" y="588" width="260" height="96" rx="6" fill="#fff" stroke="#bbf7d0"/>
+    <text x="1105" y="614" font-size="15" font-weight="700" fill="#0f172a">Paired bootstrap</text>
+    <text x="1105" y="638">1,000 resamples within arm</text>
+    <text x="1105" y="660">95% intervals on each gain</text>
+
+    <rect x="975" y="700" width="260" height="96" rx="6" fill="#fff" stroke="#bbf7d0"/>
+    <text x="1105" y="726" font-size="15" font-weight="700" fill="#0f172a">Published</text>
+    <text x="1105" y="750">reports/ tables and figures</text>
+    <text x="1105" y="772">notebooks/ summaries</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" marker-end="url(#a)">
+    <line x1="1105" y1="326" x2="1105" y2="341"/>
+    <line x1="1105" y1="438" x2="1105" y2="453"/>
+    <line x1="1105" y1="572" x2="1105" y2="587"/>
+    <line x1="1105" y1="684" x2="1105" y2="699"/>
+  </g>
+
+  <!-- 6 Result -->
+  <rect x="1280" y="90" width="290" height="44" rx="8" fill="#334155"/>
+  <text x="1425" y="118" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">6. Semester 1 result</text>
+  <rect x="1280" y="140" width="290" height="372" rx="8" fill="#f8fafc" stroke="#334155"/>
+  <g text-anchor="middle" font-size="13" fill="#334155">
+    <rect x="1295" y="160" width="260" height="140" rx="6" fill="#fff" stroke="#cbd5e1"/>
+    <text x="1425" y="186" font-size="15" font-weight="700" fill="#0f172a">Qini, all 171,843 customers</text>
+    <text x="1425" y="212">CausalPFN · 2.36</text>
+    <text x="1425" y="234">TabPFN · 4.31</text>
+    <text x="1425" y="262" font-size="14" font-weight="700" fill="#c2410c">gain +1.95</text>
+    <text x="1425" y="284">(95% interval +0.70 to +3.19)</text>
+
+    <rect x="1295" y="316" width="260" height="180" rx="6" fill="#fff" stroke="#cbd5e1"/>
+    <text x="1425" y="342" font-size="15" font-weight="700" fill="#0f172a">How firm it is</text>
+    <text x="1425" y="366">A and C: no measurable help</text>
+    <text x="1425" y="388">PTONet's lead lost on test</text>
+    <text x="1425" y="410">X Learner close: TabPFN +0.46</text>
+    <text x="1425" y="430" font-size="12">(−0.59 to +1.56)</text>
+    <text x="1425" y="454">TabPFN chosen after test</text>
+    <text x="1425" y="474">results were known</text>
+  </g>
+
+  <!-- 7 Semester 2 -->
+  <rect x="1280" y="530" width="290" height="40" rx="8" fill="#fff" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="1425" y="556" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">7. Semester 2 plan</text>
+  <rect x="1280" y="576" width="290" height="324" rx="8" fill="#fff" stroke="#334155" stroke-dasharray="6 4"/>
+  <g font-size="13" fill="#334155">
+    <text x="1298" y="608" font-weight="700" fill="#0f172a">1. Register the TabPFN claim,</text>
+    <text x="1314" y="628">then test it on fresh customers</text>
+    <text x="1298" y="660" font-weight="700" fill="#0f172a">2. Train encoder A on the</text>
+    <text x="1314" y="680">SMS response itself</text>
+    <text x="1298" y="712" font-weight="700" fill="#0f172a">3. Add a second dataset</text>
+    <text x="1314" y="732">(Hillstrom or Criteo)</text>
+    <text x="1298" y="764" font-weight="700" fill="#0f172a">4. Wire gold features into</text>
+    <text x="1314" y="784">the models, close the gap</text>
+    <text x="1298" y="816" font-weight="700" fill="#0f172a">5. Score customers from</text>
+    <text x="1314" y="836">the live features</text>
+  </g>
+
+  <!-- Cross-column arrows -->
+  <g stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <line x1="255" y1="200" x2="314" y2="200"/>
+    <path d="M255,322 L286,322 L286,636 L314,636"/>
+    <path d="M150,900 L150,918 L612,918 L612,224 L644,224"/>
+    <line x1="915" y1="390" x2="974" y2="390"/>
+    <line x1="1235" y1="230" x2="1294" y2="230"/>
+  </g>
+  <path d="M585,399 L621,399 L621,746 L644,746" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#r)"/>
+  <text x="381" y="934" text-anchor="middle" font-size="12" fill="#475569">raw CSVs, the path the Semester 1 study used</text>
+  <text x="945" y="406" text-anchor="middle" font-size="11.5" fill="#475569">predictions</text>
+
+  <text x="800" y="975" text-anchor="middle" font-size="13" fill="#475569">Stack: Hugging Face · GCP us-west1 free tier: GCS layers, Pub/Sub + DLQ · Airflow (Docker Compose, no VM yet) · Redis · Parquet · DuckDB (EDA) · PyTorch · CausalPFN · TabPFN · Qwen3 8B · GitHub Actions CI · Linear + GitHub</text>
+</svg>
