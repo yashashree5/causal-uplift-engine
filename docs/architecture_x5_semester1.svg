@@ -82,14 +82,14 @@
   <rect x="300" y="530" width="300" height="40" rx="8" fill="#7c3aed"/>
   <text x="450" y="556" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">3. Streaming replay</text>
   <rect x="300" y="576" width="300" height="324" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
-  <text x="450" y="598" text-anchor="middle" font-size="13" font-weight="700" fill="#7c3aed">simulates a live feed from purchases</text>
+  <text x="450" y="598" text-anchor="middle" font-size="13" font-weight="700" fill="#7c3aed">live on GCP Pub/Sub · replayed purchases</text>
   <g text-anchor="middle" font-size="12.5" fill="#334155">
     <rect x="315" y="610" width="270" height="54" rx="6" fill="#fff" stroke="#ddd6fe"/>
     <text x="450" y="632" font-size="14" font-weight="700" fill="#0f172a">Replay producer</text>
     <text x="450" y="652">events in time order, faster clock</text>
     <rect x="315" y="676" width="270" height="54" rx="6" fill="#fff" stroke="#ddd6fe"/>
     <text x="450" y="698" font-size="14" font-weight="700" fill="#0f172a">Pub/Sub · x5-transactions</text>
-    <text x="450" y="718">ordered by client_id, dead-letter topic</text>
+    <text x="450" y="718">dead-letter topic · ordering: open decision</text>
     <rect x="315" y="742" width="130" height="64" rx="6" fill="#fff" stroke="#ddd6fe"/>
     <text x="380" y="766" font-size="14" font-weight="700" fill="#0f172a">Raw sink</text>
     <text x="380" y="786">JSONL → GCS</text>
@@ -98,8 +98,8 @@
     <text x="520" y="786">Redis → hourly</text>
     <text x="520" y="800" font-size="11.5">feature snapshots</text>
     <rect x="315" y="822" width="270" height="62" rx="6" fill="#fff" stroke="#ddd6fe"/>
-    <text x="450" y="846" font-size="14" font-weight="700" fill="#0f172a">Consistency check</text>
-    <text x="450" y="866">live features must equal gold features</text>
+    <text x="450" y="846" font-size="14" font-weight="700" fill="#0f172a">Consistency check vs. gold ✓</text>
+    <text x="450" y="866">1,000 clients, 36,000 cells: 0 mismatches</text>
   </g>
   <g stroke="#475569" stroke-width="1.6" marker-end="url(#a)" fill="none">
     <line x1="450" y1="664" x2="450" y2="675"/>
@@ -240,5 +240,5 @@
   <text x="381" y="934" text-anchor="middle" font-size="12" fill="#475569">raw CSVs, the path the Semester 1 study used</text>
   <text x="945" y="406" text-anchor="middle" font-size="11.5" fill="#475569">predictions</text>
 
-  <text x="800" y="975" text-anchor="middle" font-size="13" fill="#475569">Stack: Hugging Face · Airflow (Docker Compose on Compute Engine) · GCS · Pub/Sub · Redis · Parquet · DuckDB (EDA) · PyTorch · CausalPFN · TabPFN · Qwen3 8B · GitHub Actions CI · Linear + GitHub</text>
+  <text x="800" y="975" text-anchor="middle" font-size="13" fill="#475569">Stack: Hugging Face · GCP us-west1 free tier: GCS layers, Pub/Sub + DLQ · Airflow (Docker Compose, no VM yet) · Redis · Parquet · DuckDB (EDA) · PyTorch · CausalPFN · TabPFN · Qwen3 8B · GitHub Actions CI · Linear + GitHub</text>
 </svg>

@@ -23,8 +23,8 @@ Source: [architecture_x5_semester1.svg](architecture_x5_semester1.svg).
 | Ingestion | Download the five X5 tables from Hugging Face at a pinned revision, verify SHA-256, write MD5 manifests, draw the 1% client sample | `ingestion/` |
 | EDA | Full-data exploration and the generated findings report (12 proposed cleaning decisions) | `eda/` |
 | Batch pipeline | Airflow DAG `x5_batch_pipeline`: raw → bronze (typed Parquet) → silver (one row per transaction) → gold (36 client features, sequences, summaries, labels and folds) → quality checks | `dags/`, `features/`, `quality/` |
-| Streaming | Replay producer → Pub/Sub `x5-transactions` → raw sink (JSONL to GCS) and consumer (Redis → hourly feature snapshots) → check that live features equal gold features | `streaming/` |
-| Infrastructure | GCP project, bucket, Pub/Sub, Airflow on Compute Engine (Docker Compose), monitoring | `infra/` |
+| Streaming | Replay producer → Pub/Sub `x5-transactions` → raw sink (JSONL to GCS) and consumer (Redis → hourly feature snapshots) → check that live features equal gold features. **Verified:** 20,993 replayed events for 1,000 clients through the live topic; 36,000 feature cells, 0 mismatches against gold (TEA-27) | `streaming/` |
+| Infrastructure | **Live** on GCP (us-west1, free tier): one bucket with the raw, raw_sample, raw/stream, bronze, silver, gold, online and results layers; topics `x5-transactions` and `x5-transactions-dlq`; subscriptions `x5-raw-sink` and `x5-features`; three least-privilege service accounts (`x5-ingestion`, `x5-pipeline`, `x5-readonly`). No VM yet, so Airflow runs locally in Docker Compose | `infra/` |
 | Models | The held-out study: CausalPFN, TabPFN, PTONet, CHAUN, KANITE, X and DA Learners, feature blocks A and C | `experiments/retailhero_abcd/` |
 | Evaluation | One predictions table per model → Qini, AUUC, extra buyers per 1,000 SMS, paired bootstrap | `eval/` |
 | Reports | Published tables, figures and notebooks | `reports/`, `notebooks/` |
@@ -111,15 +111,17 @@ Ordered by priority. Workstream 1 comes first because every later result depends
 | Layer | Tool |
 |---|---|
 | Data source | Hugging Face (pinned revision, SHA-256 checked) |
-| Storage | Parquet under a data root (`X5_DATA_ROOT`, local `data/x5` by default), GCS bucket for raw and streamed files, DuckDB for EDA |
-| Orchestration | Airflow in Docker Compose on Compute Engine |
+| Storage | GCS bucket with one prefix per layer (raw to results), Parquet, a local data root (`X5_DATA_ROOT`, `data/x5` by default) for development, DuckDB for EDA |
+| Orchestration | Airflow in Docker Compose (local; a Compute Engine VM is planned but not created) |
 | Streaming | Pub/Sub (emulator for local runs), Redis |
 | Models | PyTorch, CausalPFN, TabPFN, EconML learners, Qwen3 8B with LoRA |
 | Compute | Rented GPU (TabPFN fits used an A100 80 GB) and the college GPU |
 | CI | GitHub Actions: lint and tests |
 | Tracking | Linear (team `TEA`) + GitHub |
 
-Stop the Airflow VM when it is not in use to save student GCP credits.
+The GCP setup stays inside the free tier. Add the budget alert before creating any VM, and stop a VM whenever it is idle.
+
+**Local environment tip:** if imports hang, check whether macOS/iCloud has evicted files from `.venv` (they show as "dataless"). Keep the virtual environment outside iCloud-synced folders, for example `~/.venvs/causal-uplift-engine`.
 
 ## 8. Team roles
 
@@ -141,6 +143,7 @@ Semester 1 owners are taken from the merged work. Semester 2 assignments are a *
 4. **Fresh customers for workstream 1.** `uplift_test` has no labels, so the fresh test needs a different source: customers never used in Semester 1, or a second dataset. Decide before registering.
 5. **Second dataset.** Hillstrom (small, three arms) or Criteo (large, ad exposure). Criteo is CC BY-NC-SA 4.0: never commit its data.
 6. **Compute budget.** Who pays for rented GPU time in Semester 2.
+7. **Message ordering on `x5-features`.** With ordering on, about 1,600 events stalled or went to the dead-letter topic under a burst. The cause was a silent-nack bug, now fixed: transient failures are left unacked. The TEA-27 evidence run used a temporary non-ordered subscription. The feature library sorts by `tx_ts`, so correctness does not depend on ordering; it is a delivery setting. Decide whether to keep ordering on.
 
 ## 10. Risks
 
@@ -148,7 +151,7 @@ Semester 1 owners are taken from the merged work. Semester 2 assignments are a *
 |---|---|---|
 | The registered TabPFN claim is not confirmed | Weaker headline | Publish it anyway; the registration is what makes the result credible |
 | Fresh labelled X5 customers are too few | Underpowered test | Do the power calculation before registering; add the second dataset |
-| GCP credits run out | Pipeline and streaming stop | Stop the VM when idle; everything also runs locally with the Pub/Sub emulator |
+| GCP credits run out | Pipeline and streaming stop | Free tier only, budget alert, no VM yet; everything also runs locally with the Pub/Sub emulator |
 | GPU memory | TabPFN fits with A ran out of memory on 16 GB | Plan rented A100 time; use `--seeds 1` for checks |
 | Gold features change model results | Semester 1 numbers no longer reproduce | Reproduce the six-field results from gold before changing anything else |
 

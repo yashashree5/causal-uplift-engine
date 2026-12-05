@@ -17,7 +17,8 @@ These block later milestones. Each issue is done when the decision is written in
 | Decide the source of fresh customers for the TabPFN test | Jim | eval | 2 | Source and customer count are recorded |
 | Choose the second dataset (Hillstrom or Criteo) | Yashashree | data | 1 | Choice and license notes are recorded |
 | Confirm points-spent sign and `items.amount` | Tejas | data, streaming | 1 | Both decisions are recorded and the code matches |
-| Agree the GPU budget | Yashashree | infra | 1 | Budget and who pays are recorded |
+| Decide message ordering on the `x5-features` subscription | Tejas | streaming, infra | 1 | Setting recorded; a burst replay on the chosen setting sends nothing to the dead-letter topic |
+| Agree the GPU budget and add the GCP budget alert | Yashashree, Tejas | infra | 1 | Budget recorded; alert active on the GCP project |
 
 ## S1: Registered TabPFN test (workstream 1)
 

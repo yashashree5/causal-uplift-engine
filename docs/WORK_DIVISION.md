@@ -21,7 +21,7 @@ Background: [PROJECT_PLAN.md](PROJECT_PLAN.md). Issues for Linear: [LINEAR_BACKL
 |---|---|
 | Yashashree | Repo and Linear setup, shared evaluation harness (`eval/`, TEA-32), architecture diagrams, Semester 1 presentation |
 | Ameya | Download and checksums, raw landing and manifests, 1% client sample, full-data EDA and findings, replay producer, Kiro specs |
-| Tejas | GCP and Pub/Sub setup, Airflow DAGs and monitoring, bronze layer, raw stream sink, streaming consumer (TEA-24), consistency check (TEA-27) |
+| Tejas | Live GCP project (bucket layers, Pub/Sub topics and subscriptions, service accounts), Airflow DAGs and monitoring, bronze layer, raw stream sink, streaming consumer (TEA-24), batch-versus-stream check with 0 mismatches on 1,000 clients (TEA-27) |
 | Prathamesh | Silver layer, gold feature library (`features/`), labels and folds, review of the EDA findings |
 | Jim | Held-out X5 study, PTONet, CHAUN, KANITE, TabPFN and classical learners, reports and notebooks (TEA-31 to TEA-35) |
 
