@@ -89,6 +89,8 @@ Full results: [Semester 1 presentation](../reports/semester-1-presentation.md) Â
 
 ## 6. Semester 2 workstreams
 
+> **Model lineup under review:** [SEMESTER_2_MODEL_PLAN.md](SEMESTER_2_MODEL_PLAN.md) proposes Models 1â€“4 (TabDR, TFM-Ensemble, SeqUplift, RAG-Uplift), all built on transformers or LLMs, plus an optional RAG/agent layer. Once it is agreed, the workstreams below will be updated to match.
+
 Ordered by priority. Workstream 1 comes first because every later result depends on it.
 
 | # | Workstream | Why | Done when |
