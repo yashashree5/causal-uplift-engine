@@ -1,6 +1,5 @@
 # Semester 2 Plan
 
-**Status:** draft for team review (Jim reviews the models). Nothing here has been run yet.
 **Constraint from the professor:** our models must be built on transformers or LLMs, not traditional ML. Classical learners (X Learner, DA Learner) appear only as reference comparisons.
 
 | File | What it covers |
@@ -65,9 +64,7 @@ RAG and the agent are **not** used to improve scores. They belong to the applica
 7. **Second dataset** (Hillstrom or Criteo) for the robustness check, run on Model 1 and the best of Models 2–4.
 8. **Stretch:** CausalPFN-FT.
 
-## 6. Proposed owners
-
-A proposal for the team to confirm.
+## 6. Owners
 
 | Work | Owner | Partner |
 |---|---|---|
@@ -80,7 +77,7 @@ A proposal for the team to confirm.
 | Second dataset | Ameya | Yashashree |
 | Final report | Yashashree | Everyone |
 
-## 7. Proposed repository structure
+## 7. Repository structure
 
 The Semester 1 study stays in `experiments/retailhero_abcd/` as the archive.
 
@@ -107,14 +104,14 @@ eval/                unchanged: the shared harness
 
 ## 8. Open questions
 
-**For Jim (models):**
+**Models:**
 1. Does `TabPFNRegressor` work as Model 1's final stage at our context sizes? Should both final stages be reported?
 2. Is TabICL feasible on the 16 GB workstation GPU for about 44K customers?
 3. Is CoLES the right sequence method for X5 baskets, or is there a better transformer?
 4. For TextUplift, is Qwen3 8B realistic on our GPUs, or should we use a smaller Qwen3?
 5. Is fine-tuning CausalPFN feasible with the authors' code?
 
-**For the team:**
+**Data and resources:**
 6. Where do fresh labelled customers for the pre-registered tests come from? `uplift_test` has no labels.
 7. Second dataset: Hillstrom or Criteo?
 8. GPU budget for Semester 2.

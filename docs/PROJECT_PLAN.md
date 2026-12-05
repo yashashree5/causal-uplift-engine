@@ -89,7 +89,7 @@ Full results: [Semester 1 presentation](../reports/semester-1-presentation.md) Â
 
 ## 6. Semester 2 workstreams
 
-> **Semester 2 plan under review:** [semester-2-plan/](semester-2-plan/README.md) proposes the model lineup (TabDR, TFM-Ensemble, SeqUplift, TextUplift), all built on transformers or LLMs, and an application with an AI assistant. Once it is agreed, the workstreams below will be updated to match.
+> **Semester 2 plan:** [semester-2-plan/](semester-2-plan/README.md) has the model lineup (TabDR, TFM-Ensemble, SeqUplift, TextUplift), all built on transformers or LLMs, and the application with an AI assistant.
 
 Ordered by priority. Workstream 1 comes first because every later result depends on it.
 

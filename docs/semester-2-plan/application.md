@@ -1,6 +1,6 @@
 # Semester 2 Application
 
-**Status:** draft for team review. Overview: [README.md](README.md).
+Overview: [README.md](README.md).
 
 The application is the top layer of the project. It turns the pipeline, streaming and models into something a marketer can use. **It does not change any model's score.** It reads the scores the models produce.
 

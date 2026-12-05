@@ -1,6 +1,6 @@
 # Semester 2 Models
 
-**Status:** draft for review by Jim. Overview, order and open questions: [README.md](README.md).
+Overview, order and open questions: [README.md](README.md).
 
 | | Name | Type | Research gap |
 |---|---|---|---|
