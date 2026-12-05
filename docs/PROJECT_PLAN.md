@@ -127,15 +127,15 @@ The GCP setup stays inside the free tier. Add the budget alert before creating a
 
 ## 8. Team roles
 
-Semester 1 owners are taken from the merged work. Semester 2 assignments are a **proposal** for the team to confirm. Details: [WORK_DIVISION.md](WORK_DIVISION.md).
+Who built what in Semester 1, taken from the merged work.
 
-| Name | Semester 1 | Proposed Semester 2 |
-|---|---|---|
-| Yashashree | Lead; repo, Linear, eval harness, architecture, presentation | Lead; second dataset (2); gold-to-model wiring (4) with Prathamesh |
-| Ameya | Download, raw landing, 1% sample, EDA and findings, replay producer | Ingestion and EDA for the second dataset (2) |
-| Tejas | GCP, Pub/Sub, Airflow, bronze, raw sink, streaming consumer, consistency check | Live scoring (5) |
-| Prathamesh | Silver and gold feature library, labels and folds | Gold-to-model wiring (4); features for the second dataset |
-| Jim | Held-out study, all models, reports | Registration and fresh test of TabPFN (1); SMS-trained encoder (3) |
+| Name | Semester 1 |
+|---|---|
+| Yashashree | Lead; repo, Linear, eval harness, architecture, presentation |
+| Ameya | Download, raw landing, 1% sample, EDA and findings, replay producer |
+| Tejas | GCP, Pub/Sub, Airflow, bronze, raw sink, streaming consumer, consistency check |
+| Prathamesh | Silver and gold feature library, labels and folds |
+| Jim | Held-out study, all models, reports |
 
 ## 9. Open decisions
 

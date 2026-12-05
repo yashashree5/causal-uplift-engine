@@ -4,7 +4,7 @@ Create these in Linear under team **TEA**, project **Causal Uplift Engine: Semes
 
 Labels: `data`, `pipeline`, `streaming`, `model`, `eval`, `infra`, `docs`.
 
-Owners and workstreams are in [WORK_DIVISION.md](WORK_DIVISION.md). Semester 1 work (TEA-2 to TEA-35) is done and is not repeated here.
+The owner column is a suggestion based on who built each part in Semester 1. Semester 1 work (TEA-2 to TEA-35) is done and is not repeated here.
 
 ## S0: Decisions (first week)
 
@@ -12,7 +12,6 @@ These block later milestones. Each issue is done when the decision is written in
 
 | Issue | Owner | Labels | Est. | Done when |
 |---|---|---|---|---|
-| Confirm Semester 2 owners and partners | Yashashree | docs | 1 | WORK_DIVISION.md no longer says "proposal" |
 | Decide the campaign cutoff for pipeline and models | Prathamesh | data | 1 | `campaign.cutoff` is set in `configs/x5/x5.yaml` |
 | Decide the source of fresh customers for the TabPFN test | Jim | eval | 2 | Source and customer count are recorded |
 | Choose the second dataset (Hillstrom or Criteo) | Yashashree | data | 1 | Choice and license notes are recorded |

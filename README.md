@@ -12,7 +12,7 @@ Which customers does a promotional SMS actually persuade? We rank customers by *
 |---|---|
 | [Project plan](docs/PROJECT_PLAN.md) | Problem, architecture, Semester 1 results, Semester 2 workstreams, open decisions, risks |
 | [Semester 2 plan](docs/semester-2-plan/README.md) | Models 1–4 on transformers and LLMs, robustness rules, the application and assistant |
-| [Work division](docs/WORK_DIVISION.md) | Semester 2 owner, partner and tasks for each workstream |
+| [Work division](docs/WORK_DIVISION.md) | Tasks, handoffs, and backups for each of the 5 roles |
 | [Linear backlog](docs/LINEAR_BACKLOG.md) | Semester 2 milestones and issues to create in Linear |
 | [Semester 1 presentation](reports/semester-1-presentation.md) | CausalPFN baseline against TabPFN (Model 1), with purchase-history and LLM augmentations and PTONet |
 | [X5 RetailHero model reports](reports/README.md) | Every model in the held-out study, including CHAUN and KANITE |
